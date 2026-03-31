@@ -1,0 +1,120 @@
+# Nmap 7.98 scan initiated Sat Mar 28 01:01:52 2026 as: /usr/lib/nmNmap scan report for 10.247.67.116
+Host is up (0.0017s latency).
+
+PORT     STATE SERVICE    VERSION
+3000/tcp open  http       Node.js Express framework
+| http-methods: 
+|   Supported Methods: GET HEAD POST OPTIONS DELETE PUT TRACE
+|_  Potentially risky methods: DELETE PUT TRACE
+| http-headers: 
+|   X-Powered-By: Express
+|   Access-Control-Allow-Origin: *
+|   Content-Security-Policy: default-src 'none'
+|   X-Content-Type-Options: nosniff
+|   Content-Type: text/html; charset=utf-8
+|   Content-Length: 139
+|   Date: Sat, 28 Mar 2026 05:02:40 GMT
+|   Connection: close
+|   
+|_  (Request type: GET)
+|_http-title: Error
+|_http-cors: HEAD GET POST PUT DELETE PATCH
+8080/tcp open  http-proxy
+|_http-title: Sample Project
+| fingerprint-strings: 
+|   FourOhFourRequest, GetRequest: 
+|     HTTP/1.1 200 OK
+|     Vary: Origin
+|     Content-Type: text/html
+|     Cache-Control: no-cache
+|     Etag: W/"566-yuWTwowJ1PnhDsV9V1nZONXCoQE"
+|     Date: Sat, 28 Mar 2026 05:02:35 GMT
+|     Connection: close
+|     <!doctype html>
+|     <html lang="en">
+|     <head>
+|     <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
+|     injectIntoGlobalHook(window);
+|     window.$RefreshReg$ = () => {};
+|     window.$RefreshSig$ = () => (type) => type;</script>
+|     <script type="module" src="/@vite/client"></script>
+|     <meta charset="UTF-8" />
+|     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+|     <!-- TODO: Set the document title to the name of your application -->
+|     <title>Sample Project</title>
+|     <!-- <meta name="description" content="Lovable Generated Project" /> -->
+|     <meta name="author" content="Lovable" />
+|     <!-- TODO: Update og:title to match your application name -->
+|   HTTPOptions, RTSPRequest: 
+|     HTTP/1.1 204 No Content
+|     Vary: Origin, Access-Control-Request-Headers
+|     Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE
+|     Content-Length: 0
+|     Date: Sat, 28 Mar 2026 05:02:35 GMT
+|_    Connection: close
+| http-headers: 
+|   Vary: Origin
+|   Content-Type: text/html
+|   Cache-Control: no-cache
+|   Etag: W/"566-yuWTwowJ1PnhDsV9V1nZONXCoQE"
+|   Date: Sat, 28 Mar 2026 05:02:40 GMT
+|   Connection: close
+|   
+|_  (Request type: HEAD)
+| http-methods: 
+|   Supported Methods: GET HEAD POST OPTIONS DELETE PUT TRACE
+|_  Potentially risky methods: DELETE PUT TRACE
+1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :
+SF-Port8080-TCP:V=7.98%I=7%D=3/28%Time=69C760C7%P=x86_64-pc-linux-gnu%r(Ge
+SF:tRequest,61C,"HTTP/1\.1\x20200\x20OK\r\nVary:\x20Origin\r\nContent-Type
+SF::\x20text/html\r\nCache-Control:\x20no-cache\r\nEtag:\x20W/\"566-yuWTwo
+SF:wJ1PnhDsV9V1nZONXCoQE\"\r\nDate:\x20Sat,\x2028\x20Mar\x202026\x2005:02:
+SF:35\x20GMT\r\nConnection:\x20close\r\n\r\n<!doctype\x20html>\r\n<html\x2
+SF:0lang=\"en\">\r\n\x20\x20<head>\n\x20\x20\x20\x20<script\x20type=\"modu
+SF:le\">import\x20{\x20injectIntoGlobalHook\x20}\x20from\x20\"/@react-refr
+SF:esh\";\ninjectIntoGlobalHook\(window\);\nwindow\.\$RefreshReg\$\x20=\x2
+SF:0\(\)\x20=>\x20{};\nwindow\.\$RefreshSig\$\x20=\x20\(\)\x20=>\x20\(type
+SF:\)\x20=>\x20type;</script>\n\n\x20\x20\x20\x20<script\x20type=\"module\
+SF:"\x20src=\"/@vite/client\"></script>\n\r\n\x20\x20\x20\x20<meta\x20char
+SF:set=\"UTF-8\"\x20/>\r\n\x20\x20\x20\x20<meta\x20name=\"viewport\"\x20co
+SF:ntent=\"width=device-width,\x20initial-scale=1\.0\"\x20/>\r\n\x20\x20\x
+SF:20\x20<!--\x20TODO:\x20Set\x20the\x20document\x20title\x20to\x20the\x20
+SF:name\x20of\x20your\x20application\x20-->\r\n\x20\x20\x20\x20<title>Samp
+SF:le\x20Project</title>\r\n\x20\x20\x20\x20<!--\x20<meta\x20name=\"descri
+SF:ption\"\x20content=\"Lovable\x20Generated\x20Project\"\x20/>\x20-->\r\n
+SF:\x20\x20\x20\x20<meta\x20name=\"author\"\x20content=\"Lovable\"\x20/>\r
+SF:\n\r\n\x20\x20\x20\x20<!--\x20TODO:\x20Update\x20og:title\x20to\x20matc
+SF:h\x20your\x20application\x20name\x20-->\r\n\x20\x20\x20\x20<!-")%r(HTTP
+SF:Options,D2,"HTTP/1\.1\x20204\x20No\x20Content\r\nVary:\x20Origin,\x20Ac
+SF:cess-Control-Request-Headers\r\nAccess-Control-Allow-Methods:\x20GET,HE
+SF:AD,PUT,PATCH,POST,DELETE\r\nContent-Length:\x200\r\nDate:\x20Sat,\x2028
+SF:\x20Mar\x202026\x2005:02:35\x20GMT\r\nConnection:\x20close\r\n\r\n")%r(
+SF:RTSPRequest,D2,"HTTP/1\.1\x20204\x20No\x20Content\r\nVary:\x20Origin,\x
+SF:20Access-Control-Request-Headers\r\nAccess-Control-Allow-Methods:\x20GE
+SF:T,HEAD,PUT,PATCH,POST,DELETE\r\nContent-Length:\x200\r\nDate:\x20Sat,\x
+SF:2028\x20Mar\x202026\x2005:02:35\x20GMT\r\nConnection:\x20close\r\n\r\n"
+SF:)%r(FourOhFourRequest,61C,"HTTP/1\.1\x20200\x20OK\r\nVary:\x20Origin\r\
+SF:nContent-Type:\x20text/html\r\nCache-Control:\x20no-cache\r\nEtag:\x20W
+SF:/\"566-yuWTwowJ1PnhDsV9V1nZONXCoQE\"\r\nDate:\x20Sat,\x2028\x20Mar\x202
+SF:026\x2005:02:35\x20GMT\r\nConnection:\x20close\r\n\r\n<!doctype\x20html
+SF:>\r\n<html\x20lang=\"en\">\r\n\x20\x20<head>\n\x20\x20\x20\x20<script\x
+SF:20type=\"module\">import\x20{\x20injectIntoGlobalHook\x20}\x20from\x20\
+SF:"/@react-refresh\";\ninjectIntoGlobalHook\(window\);\nwindow\.\$Refresh
+SF:Reg\$\x20=\x20\(\)\x20=>\x20{};\nwindow\.\$RefreshSig\$\x20=\x20\(\)\x2
+SF:0=>\x20\(type\)\x20=>\x20type;</script>\n\n\x20\x20\x20\x20<script\x20t
+SF:ype=\"module\"\x20src=\"/@vite/client\"></script>\n\r\n\x20\x20\x20\x20
+SF:<meta\x20charset=\"UTF-8\"\x20/>\r\n\x20\x20\x20\x20<meta\x20name=\"vie
+SF:wport\"\x20content=\"width=device-width,\x20initial-scale=1\.0\"\x20/>\
+SF:r\n\x20\x20\x20\x20<!--\x20TODO:\x20Set\x20the\x20document\x20title\x20
+SF:to\x20the\x20name\x20of\x20your\x20application\x20-->\r\n\x20\x20\x20\x
+SF:20<title>Sample\x20Project</title>\r\n\x20\x20\x20\x20<!--\x20<meta\x20
+SF:name=\"description\"\x20content=\"Lovable\x20Generated\x20Project\"\x20
+SF:/>\x20-->\r\n\x20\x20\x20\x20<meta\x20name=\"author\"\x20content=\"Lova
+SF:ble\"\x20/>\r\n\r\n\x20\x20\x20\x20<!--\x20TODO:\x20Update\x20og:title\
+SF:x20to\x20match\x20your\x20application\x20name\x20-->\r\n\x20\x20\x20\x2
+SF:0<!-");
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 21.86 seconds
+. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Sat Mar 28 01:02:14 2026 -- 1 IP address (1 host up) scanned in 21.86 seconds

@@ -1,0 +1,85 @@
+WhatWeb report for [1m[34mhttp://10.247.67.116:8080[0m
+Status    : 200 OK
+Title     : [1m[33mSample Project[0m
+IP        : 10.247.67.116
+Country   : [1m[31mRESERVED, ZZ[0m
+
+Summary   : [1mHTML5[0m, [1mMeta-Author[0m[[0m[22mLovable[0m], [1mOpen-Graph-Protocol[0m[[1m[32mwebsite[0m], [1mScript[0m[[0m[22mmodule[0m]
+
+Detected Plugins:
+[ [1mHTML5[0m ]
+	HTML version 5, detected by the doctype declaration 
+
+
+[ [1mMeta-Author[0m ]
+	This plugin retrieves the author name from the meta name 
+	tag - info: 
+	http://www.webmarketingnow.com/tips/meta-tags-uncovered.html
+	#author
+
+	String       : [1m[36mLovable[0m
+
+[ [1mOpen-Graph-Protocol[0m ]
+	The Open Graph protocol enables you to integrate your Web 
+	pages into the social graph. It is currently designed for 
+	Web pages representing profiles of real-world things . 
+	things like movies, sports teams, celebrities, and 
+	restaurants. Including Open Graph tags on your Web page, 
+	makes your page equivalent to a Facebook Page. 
+
+	Version      : [1m[32mwebsite[0m
+
+[ [1mScript[0m ]
+	This plugin detects instances of script HTML elements and 
+	returns the script language/type. 
+
+	String       : [1m[36mmodule[0m
+
+HTTP Headers:
+	HTTP/1.1 200 OK
+	Vary: Origin
+	Content-Type: text/html
+	Cache-Control: no-cache
+	Etag: W/"566-yuWTwowJ1PnhDsV9V1nZONXCoQE"
+	Date: Sat, 28 Mar 2026 05:02:52 GMT
+	Connection: close
+	Content-Length: 1382
+	
+WhatWeb report for [1m[34mhttp://10.247.67.116:3000[0m
+Status    : 404 Not Found
+Title     : [1m[33mError[0m
+IP        : 10.247.67.116
+Country   : [1m[31mRESERVED, ZZ[0m
+
+Summary   : [1mHTML5[0m, [1mUncommonHeaders[0m[[0m[22maccess-control-allow-origin,content-security-policy,x-content-type-options[0m], [1mX-Powered-By[0m[[0m[22mExpress[0m]
+
+Detected Plugins:
+[ [1mHTML5[0m ]
+	HTML version 5, detected by the doctype declaration 
+
+
+[ [1mUncommonHeaders[0m ]
+	Uncommon HTTP server headers. The blacklist includes all 
+	the standard headers and many non standard but common ones. 
+	Interesting but fairly common headers should have their own 
+	plugins, eg. x-powered-by, server and x-aspnet-version. 
+	Info about headers can be found at www.http-stats.com 
+
+	String       : [1m[36maccess-control-allow-origin,content-security-policy,x-content-type-options[0m (from headers)
+
+[ [1mX-Powered-By[0m ]
+	X-Powered-By HTTP header 
+
+	String       : [1m[36mExpress[0m (from x-powered-by string)
+
+HTTP Headers:
+	HTTP/1.1 404 Not Found
+	X-Powered-By: Express
+	Access-Control-Allow-Origin: *
+	Content-Security-Policy: default-src 'none'
+	X-Content-Type-Options: nosniff
+	Content-Type: text/html; charset=utf-8
+	Content-Length: 139
+	Date: Sat, 28 Mar 2026 05:02:52 GMT
+	Connection: close
+	

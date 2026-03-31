@@ -1,0 +1,29 @@
+# Advanced RAG pipeline — Python dependencies
+# Install with: pip install -r requirements.txt
+
+# Core ML / retrieval
+sentence-transformers>=2.7.0    # bi-encoder + cross-encoder
+faiss-cpu>=1.8.0                # dense FAISS index
+rank-bm25>=0.2.2                # sparse BM25 index
+
+# HTTP
+requests>=2.31.0
+flask>=3.0.0
+markdown>=3.6
+neo4j>=5.20.0
+
+# Numerics (usually already installed)
+numpy>=1.24.0
+
+# ── Model downloads (run once) ──────────────────────────────────────────────
+# After installing, run these once to cache models locally:
+#
+#   python - <<'EOF'
+#   from sentence_transformers import SentenceTransformer, CrossEncoder
+#   SentenceTransformer("all-MiniLM-L6-v2")
+#   CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+#   EOF
+#
+# For better quality (slower), swap models:
+#   Bi-encoder:    "BAAI/bge-base-en-v1.5"  or  "all-mpnet-base-v2"
+#   Cross-encoder: "cross-encoder/ms-marco-MiniLM-L-12-v2"

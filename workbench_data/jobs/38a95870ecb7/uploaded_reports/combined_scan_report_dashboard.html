@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security Report Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --bg-secondary: #121212;
+      --surface: #1a1a1a;
+      --surface-hover: #222222;
+      --border: #2a2a2a;
+      --text-primary: #e6e6e6;
+      --text-secondary: #a0a0a0;
+      --text-muted: #6b6b6b;
+      --critical: #ff3b3b;
+      --high: #ff8c00;
+      --medium: #ffd60a;
+      --low: #3b82f6;
+      --safe: #22c55e;
+      --cyan: #00d4ff;
+      --neon: #00ff9f;
+      --purple: #a855f7;
+      --node-host: #3b82f6;
+      --node-service: #00d4ff;
+      --node-vuln: #ff3b3b;
+      --node-data: #ffd60a;
+      --edge: #505050;
+      --edge-active: #ff3b3b;
+      --shadow-panel: 0 14px 36px rgba(0, 0, 0, 0.34);
+      --shadow-soft: 0 10px 22px rgba(0, 0, 0, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: "Bahnschrift", "Aptos", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .page {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-family: "Bahnschrift SemiBold", "Aptos Display", "Segoe UI Semibold", sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    h1 { font-size: clamp(2.15rem, 4vw, 3.8rem); }
+    h2 { font-size: clamp(1.2rem, 1.8vw, 1.75rem); }
+    h3 { font-size: 1.02rem; }
+
+    .mono {
+      font-family: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+      letter-spacing: -0.01em;
+    }
+
+    .hero {
+      padding: 32px;
+      border-radius: 28px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-panel), 0 0 0 1px rgba(0, 212, 255, 0.04);
+    }
+
+    .lede {
+      margin-top: 14px;
+      max-width: 72ch;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      font-size: 1rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .stat-card, .panel, .finding-card, .asset-card {
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-soft);
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .stat-card {
+      padding: 18px;
+    }
+
+    .stat-card:hover,
+    .panel:hover,
+    .finding-card:hover,
+    .asset-card:hover {
+      background: var(--surface-hover);
+      border-color: rgba(0, 212, 255, 0.18);
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .stat-value {
+      margin-top: 10px;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .control-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+      align-items: stretch;
+    }
+
+    .control-strip > .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 390px;
+      max-height: 390px;
+      overflow: hidden;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel-eyebrow {
+      margin-bottom: 8px;
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .panel-copy {
+      margin-top: 8px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    .severity-stack {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .severity-row {
+      display: grid;
+      grid-template-columns: 88px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .bar {
+      height: 11px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    .bar > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button.filter {
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    button.filter:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      box-shadow: 0 0 18px rgba(0, 212, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    button.filter.active {
+      background: var(--cyan);
+      border-color: rgba(0, 212, 255, 0.6);
+      color: #061014;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.18);
+    }
+
+    input.search {
+      width: 100%;
+      margin-top: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 13px 15px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font: inherit;
+      outline: none;
+    }
+
+    input.search::placeholder {
+      color: var(--text-muted);
+    }
+
+    input.search:focus {
+      border-color: rgba(0, 212, 255, 0.48);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
+    }
+
+    .asset-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding-right: 6px;
+      align-content: start;
+      scrollbar-color: #343434 #121212;
+    }
+
+    .asset-grid::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .asset-grid::-webkit-scrollbar-thumb {
+      background: #343434;
+      border-radius: 999px;
+    }
+
+    .asset-grid::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+      border-radius: 999px;
+    }
+
+    .asset-card {
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .asset-card h3 {
+      color: var(--text-primary);
+    }
+
+    .asset-card div {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .asset-card strong {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .content-flow {
+      display: grid;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .results-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 0 16px rgba(0, 212, 255, 0.06);
+    }
+
+    .finding-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .finding-card {
+      padding: 20px;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: rise 420ms ease forwards;
+    }
+
+    .finding-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-panel);
+    }
+
+    .finding-card.severity-critical {
+      border-color: rgba(255, 59, 59, 0.35);
+      box-shadow: var(--shadow-soft), 0 0 22px rgba(255, 59, 59, 0.08);
+    }
+
+    .finding-card.severity-high {
+      border-color: rgba(255, 140, 0, 0.26);
+    }
+
+    .finding-card.severity-medium {
+      border-color: rgba(255, 214, 10, 0.2);
+    }
+
+    .finding-card.severity-low {
+      border-color: rgba(59, 130, 246, 0.22);
+    }
+
+    .finding-card.severity-info {
+      border-color: rgba(34, 197, 94, 0.2);
+    }
+
+    @keyframes rise {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .finding-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: #050505;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .risk-badge.severity-critical {
+      box-shadow: 0 0 18px rgba(255, 59, 59, 0.22);
+    }
+
+    .risk-badge.severity-high {
+      box-shadow: 0 0 16px rgba(255, 140, 0, 0.18);
+    }
+
+    .risk-badge.severity-medium {
+      box-shadow: 0 0 14px rgba(255, 214, 10, 0.16);
+    }
+
+    .risk-badge.severity-low {
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.16);
+    }
+
+    .risk-badge.severity-info {
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.16);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .meta-item {
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+
+    .meta-item strong {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .finding-copy {
+      margin-top: 16px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .finding-copy strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--cyan);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 18px;
+    }
+
+    ul.clean {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    details.raw {
+      margin-top: 16px;
+    }
+
+    details.raw summary {
+      cursor: pointer;
+      color: var(--neon);
+      font-weight: 700;
+    }
+
+    pre.markdown {
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: #d0d8de;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    @media (max-width: 1080px) {
+      .control-strip { grid-template-columns: 1fr; }
+      .control-strip > .panel {
+        min-height: auto;
+        max-height: none;
+      }
+      .secondary-grid { grid-template-columns: 1fr; }
+      .asset-grid { min-height: auto; }
+    }
+
+    @media (max-width: 720px) {
+      .page { width: min(100% - 20px, 100%); }
+      .hero { padding: 24px; border-radius: 24px; }
+      .panel, .stat-card, .finding-card, .asset-card { border-radius: 20px; }
+      .panel { padding: 18px; }
+      .section-head {
+        align-items: start;
+        flex-direction: column;
+      }
+      .results-count { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>Security Findings Dashboard</h1>
+      <p class="lede">A browser-friendly view of the consolidated scan results, with risk scores, plain-English explanations, evidence, and remediation guidance drawn from the same combined report.</p>
+      <div class="hero-meta" id="hero-meta"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="control-strip">
+      <section class="panel">
+        <div class="panel-eyebrow">Distribution</div>
+        <h2>Risk Mix</h2>
+        <p class="panel-copy">A quick snapshot of how the current scan results are distributed across severity levels.</p>
+        <div class="severity-stack" id="severity-stack"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-eyebrow">Explore</div>
+        <h2>Filters</h2>
+        <p class="panel-copy">Narrow the report by severity or search terms and review the matching findings directly below.</p>
+        <div class="filter-row" id="severity-filters"></div>
+        <input class="search" id="search-box" type="search" placeholder="Search by title, asset, tool, or recommendation">
+      </section>
+
+      <section class="panel">
+        <div class="panel-eyebrow">Inventory</div>
+        <h2>Assets</h2>
+        <p class="panel-copy">Detected hosts, services, technologies, and notable web paths captured in the consolidated report.</p>
+        <div class="asset-grid" id="asset-list"></div>
+      </section>
+    </section>
+
+    <main class="content-flow">
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <div class="panel-eyebrow">Filtered View</div>
+            <h2>All Findings</h2>
+          </div>
+          <div class="results-count" id="results-count"></div>
+        </div>
+        <div class="finding-list" id="finding-list"></div>
+      </section>
+
+      <div class="secondary-grid">
+        <section class="panel">
+          <div class="panel-eyebrow">Priority</div>
+          <h2>Top Findings</h2>
+          <div class="finding-list" id="top-findings"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-eyebrow">Suppressed</div>
+          <h2>Scanner Noise</h2>
+          <ul class="clean" id="suppressed-list"></ul>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-eyebrow">Source</div>
+        <h2>Raw Markdown</h2>
+        <details class="raw" open>
+          <summary>Show combined_scan_report.md</summary>
+          <pre class="markdown" id="markdown-view"></pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script id="report-data" type="application/json">{"scan_folder": "C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports", "summary": {"assets": ["10.247.67.116:3000", "10.247.67.116:3306", "10.247.67.116:8080"], "severity_counts": {"Critical": 1, "High": 4, "Medium": 21, "Low": 5, "Info": 0}, "total_findings": 31, "top_findings": [{"title": "Confirmed SQL injection with data extraction", "asset": "10.247.67.116", "location": "JSON username ((custom) POST)", "risk_label": "Critical", "risk_score": 9.8, "confidence": 0.99, "status": "Confirmed", "summary": "sqlmap reported a confirmed injection issue on parameter JSON username ((custom) POST) and 3 row(s) from insecure_login_db.users.", "why_it_matters": "Attackers can manipulate database queries, extract data, and potentially pivot deeper into the application.", "remediation": "Use parameterized queries everywhere, validate server-side inputs, and store passwords as strong salted hashes instead of plaintext.", "reported_by": ["sqlmap"], "evidence": ["Parameter: JSON username ((custom) POST)", "Web technology: Express", "DBMS: MySQL >= 5.0.12", "Database/Table: insecure_login_db.users", "Rows returned: 3", "Credential rows were dumped, but usernames and passwords are redacted in this report."], "sources": [{"tool": "sqlmap", "file_name": "sqlmap.txt", "line_number": 1, "snippet": "sqlmap resumed injection point"}]}, {"title": "Publicly exposed file: /package-lock.json", "asset": "10.247.67.116:8080", "location": "/package-lock.json", "risk_label": "High", "risk_score": 8.4, "confidence": 0.98, "status": "Confirmed", "summary": "dirsearch confirmed that /package-lock.json is directly reachable on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch", "nuclei"], "evidence": ["[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json", "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 26, "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 33, "snippet": "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"}]}, {"title": "Publicly exposed file: /package.json", "asset": "10.247.67.116:8080", "location": "/package.json", "risk_label": "High", "risk_score": 8.4, "confidence": 0.98, "status": "Confirmed", "summary": "Nikto identified /package.json as a publicly reachable package artifact on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch", "nikto", "nuclei"], "evidence": ["/package.json: Node.js package file found. It may contain sensitive information.", "[package-json] [http] [info] http://10.247.67.116:8080/package.json", "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 176, "snippet": "/package.json: Node.js package file found. It may contain sensitive information."}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 25, "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package.json"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 32, "snippet": "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"}]}]}, "assets": [{"asset": "10.247.67.116:3000", "services": ["http"], "technologies": ["Express"], "titles": ["Error"], "notable_paths": ["/"], "notes": ["HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]", "Node.js Express framework", "Supported methods: GET HEAD POST OPTIONS DELETE PUT TRACE", "X-Content-Type-Options: nosniff present"]}, {"asset": "10.247.67.116:3306", "services": ["mysql"], "technologies": ["MySQL"], "titles": [], "notable_paths": [], "notes": ["\"Version:\",\"Transport: tcp\""]}, {"asset": "10.247.67.116:8080", "services": ["http-proxy"], "technologies": [], "titles": ["Sample Project"], "notable_paths": ["/", "/login", "/contact", "/menu", "/reservations", "/blog", "/robots.txt", "/package.json", "/package-lock.json", "/readme.md", "/src/app.js", "/src/main.tsx", "/tsconfig.json", "/components", "/package", "/src/app.tsx", "/src/assets/about-chef.webp'", "/src/assets/about-chef.webp'.", "/src/assets/hero-bg.webp'", "/src/assets/hero-bg.webp'.", "/src/components/blogcard.tsx", "/src/components/layout/footer.tsx", "/src/components/layout/layout.tsx", "/src/components/layout/navbar.tsx", "/src/components/menucard.tsx", "/src/components/testimonialcard.tsx", "/src/components/ui/badge.tsx", "/src/components/ui/button.tsx", "/src/components/ui/calendar.tsx", "/src/components/ui/card.tsx", "/src/components/ui/checkbox.tsx", "/src/components/ui/form.tsx", "/src/components/ui/input.tsx", "/src/components/ui/label.tsx", "/src/components/ui/popover.tsx", "/src/components/ui/sectionheading.tsx", "/src/components/ui/select.tsx", "/src/components/ui/sonner.tsx", "/src/components/ui/tabs.tsx", "/src/components/ui/textarea.tsx", "/src/components/ui/toast.tsx", "/src/components/ui/toaster.tsx", "/src/components/ui/tooltip.tsx", "/src/data/blogdata.json", "/src/data/blogdata.json'", "/src/data/blogdata.json'.", "/src/data/menudata.json", "/src/data/menudata.json'", "/src/data/menudata.json'.", "/src/data/testimonialsdata.json", "/src/data/testimonialsdata.json'", "/src/data/testimonialsdata.json'.", "/src/hooks/use-toast.ts", "/src/index.css", "/src/lib/utils.ts", "/src/pages/blog.tsx", "/src/pages/blogpost.tsx", "/src/pages/contact.tsx", "/src/pages/index.tsx", "/src/pages/login.tsx", "/src/pages/menu.tsx", "/src/pages/notfound.tsx", "/src/pages/reservations.tsx"], "notes": ["HTML5, Meta-Author[Lovable], Open-Graph-Protocol[website], Script[module]", "Supported methods: GET HEAD POST OPTIONS DELETE PUT TRACE"]}], "findings": [{"title": "Confirmed SQL injection with data extraction", "asset": "10.247.67.116", "location": "JSON username ((custom) POST)", "risk_label": "Critical", "risk_score": 9.8, "confidence": 0.99, "status": "Confirmed", "summary": "sqlmap reported a confirmed injection issue on parameter JSON username ((custom) POST) and 3 row(s) from insecure_login_db.users.", "why_it_matters": "Attackers can manipulate database queries, extract data, and potentially pivot deeper into the application.", "remediation": "Use parameterized queries everywhere, validate server-side inputs, and store passwords as strong salted hashes instead of plaintext.", "reported_by": ["sqlmap"], "evidence": ["Parameter: JSON username ((custom) POST)", "Web technology: Express", "DBMS: MySQL >= 5.0.12", "Database/Table: insecure_login_db.users", "Rows returned: 3", "Credential rows were dumped, but usernames and passwords are redacted in this report."], "sources": [{"tool": "sqlmap", "file_name": "sqlmap.txt", "line_number": 1, "snippet": "sqlmap resumed injection point"}]}, {"title": "Publicly exposed file: /package-lock.json", "asset": "10.247.67.116:8080", "location": "/package-lock.json", "risk_label": "High", "risk_score": 8.4, "confidence": 0.98, "status": "Confirmed", "summary": "dirsearch confirmed that /package-lock.json is directly reachable on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch", "nuclei"], "evidence": ["[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json", "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 26, "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 33, "snippet": "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"}]}, {"title": "Publicly exposed file: /package.json", "asset": "10.247.67.116:8080", "location": "/package.json", "risk_label": "High", "risk_score": 8.4, "confidence": 0.98, "status": "Confirmed", "summary": "Nikto identified /package.json as a publicly reachable package artifact on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch", "nikto", "nuclei"], "evidence": ["/package.json: Node.js package file found. It may contain sensitive information.", "[package-json] [http] [info] http://10.247.67.116:8080/package.json", "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 176, "snippet": "/package.json: Node.js package file found. It may contain sensitive information."}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 25, "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package.json"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 32, "snippet": "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"}]}, {"title": "Publicly exposed file: /src/app.js", "asset": "10.247.67.116:8080", "location": "/src/app.js", "risk_label": "High", "risk_score": 8.2, "confidence": 0.93, "status": "Confirmed", "summary": "dirsearch confirmed that /src/app.js is directly reachable on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch"], "evidence": ["[01:02:46] 200 -   15KB - http://10.247.67.116:8080/src/app.js"], "sources": [{"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 41, "snippet": "[01:02:46] 200 -   15KB - http://10.247.67.116:8080/src/app.js"}]}, {"title": "Publicly exposed file: /tsconfig.json", "asset": "10.247.67.116:8080", "location": "/tsconfig.json", "risk_label": "High", "risk_score": 8.2, "confidence": 0.93, "status": "Confirmed", "summary": "dirsearch confirmed that /tsconfig.json is directly reachable on 10.247.67.116:8080.", "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.", "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.", "reported_by": ["dirsearch"], "evidence": ["[01:02:47] 200 -  419B  - http://10.247.67.116:8080/tsconfig.json"], "sources": [{"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 42, "snippet": "[01:02:47] 200 -  419B  - http://10.247.67.116:8080/tsconfig.json"}]}, {"title": "TRACE method exposed", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.8, "confidence": 0.95, "status": "Confirmed", "summary": "Wapiti observed the HTTP method TRACE behaving differently from a normal GET response on 10.247.67.116:3000.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap", "wapiti"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE", "[!] TRACE method is allowed on the server", "Method TRACE returned a body content different from GET method on http://10.247.67.116:3000/"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 8, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 63, "snippet": "[!] TRACE method is allowed on the server"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 64, "snippet": "Method TRACE returned a body content different from GET method on http://10.247.67.116:3000/"}]}, {"title": "Development environment indicators exposed", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.7, "confidence": 0.78, "status": "Likely", "summary": "Nuclei matched a Node/Express development environment signature on 10.247.67.116:3000.", "why_it_matters": "Development endpoints and tooling are not intended for production exposure and often reveal extra internals.", "remediation": "Do not expose development servers or hot-reload tooling outside trusted development environments.", "reported_by": ["nuclei"], "evidence": ["[node-express-dev-env] [http] [medium] http://10.247.67.116:3000"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 22, "snippet": "[node-express-dev-env] [http] [medium] http://10.247.67.116:3000"}]}, {"title": "TRACE method exposed", "asset": "10.247.67.116:8080", "location": "/", "risk_label": "Medium", "risk_score": 6.6, "confidence": 0.65, "status": "Needs review", "summary": "Nmap reported the potentially risky HTTP method TRACE on 10.247.67.116:8080.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 66, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}]}, {"title": "Wildcard CORS policy observed", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.4, "confidence": 0.85, "status": "Likely", "summary": "10.247.67.116:3000 returned Access-Control-Allow-Origin: * in the HTTP response headers.", "why_it_matters": "Permissive cross-origin policy can allow untrusted origins to interact with application responses.", "remediation": "Restrict allowed origins to trusted domains and review whether credentials, non-simple methods, or sensitive responses are exposed cross-origin.", "reported_by": ["nmap", "whatweb", "zap"], "evidence": ["|   Access-Control-Allow-Origin: *", "http://10.247.67.116:3000 (404 Not Found)", "http://10.247.67.116:3000/robots.txt (404 Not Found)", "http://10.247.67.116:3000/sitemap.xml (404 Not Found)", "Access-Control-Allow-Origin: *"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 11, "snippet": "|   Access-Control-Allow-Origin: *"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 358, "snippet": "Cross-Domain Misconfiguration"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 358, "snippet": "Cross-Domain Misconfiguration"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 358, "snippet": "Cross-Domain Misconfiguration"}, {"tool": "whatweb", "file_name": "whatweb.txt", "line_number": 78, "snippet": "Access-Control-Allow-Origin: *"}]}, {"title": "DELETE method exposed", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.73, "status": "Needs review", "summary": "Wapiti observed the HTTP method DELETE behaving differently from a normal GET response on 10.247.67.116:3000.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap", "wapiti"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE", "Method DELETE returned a body content different from GET method on http://10.247.67.116:3000/"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 8, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 65, "snippet": "Method DELETE returned a body content different from GET method on http://10.247.67.116:3000/"}]}, {"title": "Missing X-Frame-Options header", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.87, "status": "Likely", "summary": "Nikto reported that 10.247.67.116:3000 does not return the X-Frame-Options header.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the x-frame-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nikto", "nuclei"], "evidence": ["/: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options", "[http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:3000"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 195, "snippet": "/: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 49, "snippet": "[http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:3000"}]}, {"title": "PUT method exposed", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.73, "status": "Needs review", "summary": "Wapiti observed the HTTP method PUT behaving differently from a normal GET response on 10.247.67.116:3000.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap", "wapiti"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE", "Method PUT returned a body content different from GET method on http://10.247.67.116:3000/"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 8, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 60, "snippet": "Method PUT returned a body content different from GET method on http://10.247.67.116:3000/"}]}, {"title": "DELETE method exposed", "asset": "10.247.67.116:8080", "location": "/", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.73, "status": "Needs review", "summary": "Wapiti observed the HTTP method DELETE behaving differently from a normal GET response on 10.247.67.116:8080.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap", "wapiti"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE", "Method DELETE returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 66, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 32, "snippet": "Method DELETE returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx"}]}, {"title": "Missing Content-Security-Policy header", "asset": "10.247.67.116:8080", "location": "Multiple paths", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.83, "status": "Likely", "summary": "Nuclei reported that content-security-policy is missing on 10.247.67.116:8080.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the content-security-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei", "zap"], "evidence": ["http://10.247.67.116:8080 (200 OK)", "http://10.247.67.116:8080/ (200 OK)", "http://10.247.67.116:8080/sitemap.xml (200 OK)", "[http-missing-security-headers:content-security-policy] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "zap", "file_name": "zap.txt", "line_number": 154, "snippet": "Content Security Policy (CSP) Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 154, "snippet": "Content Security Policy (CSP) Header Not Set"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 61, "snippet": "[http-missing-security-headers:content-security-policy] [http] [info] http://10.247.67.116:8080"}]}, {"title": "Missing X-Frame-Options header", "asset": "10.247.67.116:8080", "location": "Multiple paths", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.87, "status": "Likely", "summary": "Nikto reported that 10.247.67.116:8080 does not return the X-Frame-Options header.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the x-frame-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nikto", "nuclei", "zap"], "evidence": ["/: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options", "http://10.247.67.116:8080 (200 OK)", "http://10.247.67.116:8080/ (200 OK)", "http://10.247.67.116:8080/sitemap.xml (200 OK)", "[http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 12, "snippet": "/: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 126, "snippet": "Missing Anti-clickjacking Header"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 126, "snippet": "Missing Anti-clickjacking Header"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 63, "snippet": "[http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:8080"}]}, {"title": "PUT method exposed", "asset": "10.247.67.116:8080", "location": "/", "risk_label": "Medium", "risk_score": 6.0, "confidence": 0.73, "status": "Needs review", "summary": "Wapiti observed the HTTP method PUT behaving differently from a normal GET response on 10.247.67.116:8080.", "why_it_matters": "Unnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.", "remediation": "Disable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.", "reported_by": ["nmap", "wapiti"], "evidence": ["|_  Potentially risky methods: DELETE PUT TRACE", "Method PUT returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 66, "snippet": "|_  Potentially risky methods: DELETE PUT TRACE"}, {"tool": "wapiti", "file_name": "wapiti.txt", "line_number": 33, "snippet": "Method PUT returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx"}]}, {"title": "Missing Permissions-Policy header", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 5.4, "confidence": 0.83, "status": "Likely", "summary": "Nuclei reported that permissions-policy is missing on 10.247.67.116:3000.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the permissions-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei", "zap"], "evidence": ["http://10.247.67.116:3000 (404 Not Found)", "http://10.247.67.116:3000/robots.txt (404 Not Found)", "http://10.247.67.116:3000/sitemap.xml (404 Not Found)", "[http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:3000"], "sources": [{"tool": "zap", "file_name": "zap.txt", "line_number": 350, "snippet": "Permissions Policy Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 350, "snippet": "Permissions Policy Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 350, "snippet": "Permissions Policy Header Not Set"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 48, "snippet": "[http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:3000"}]}, {"title": "Missing Permissions-Policy header", "asset": "10.247.67.116:8080", "location": "Multiple paths", "risk_label": "Medium", "risk_score": 5.4, "confidence": 0.83, "status": "Likely", "summary": "Nuclei reported that permissions-policy is missing on 10.247.67.116:8080.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the permissions-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei", "zap"], "evidence": ["http://10.247.67.116:8080 (200 OK)", "http://10.247.67.116:8080/ (200 OK)", "http://10.247.67.116:8080/@vite/client (200 OK)", "http://10.247.67.116:8080/sitemap.xml (200 OK)", "http://10.247.67.116:8080/src/main.tsx (200 OK)", "[http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "zap", "file_name": "zap.txt", "line_number": 166, "snippet": "Permissions Policy Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 166, "snippet": "Permissions Policy Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 166, "snippet": "Permissions Policy Header Not Set"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 166, "snippet": "Permissions Policy Header Not Set"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 62, "snippet": "[http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:8080"}]}, {"title": "Missing X-Content-Type-Options header", "asset": "10.247.67.116:8080", "location": "Multiple paths", "risk_label": "Medium", "risk_score": 5.4, "confidence": 0.87, "status": "Likely", "summary": "Nikto reported that 10.247.67.116:8080 does not return the X-Content-Type-Options header.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the x-content-type-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nikto", "nuclei", "zap"], "evidence": ["/: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/", "http://10.247.67.116:8080 (200 OK)", "http://10.247.67.116:8080/ (200 OK)", "http://10.247.67.116:8080/robots.txt (200 OK)", "http://10.247.67.116:8080/sitemap.xml (200 OK)", "http://10.247.67.116:8080/src/main.tsx (200 OK)", "[http-missing-security-headers:x-content-type-options] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 13, "snippet": "/: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 134, "snippet": "X-Content-Type-Options Header Missing"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 134, "snippet": "X-Content-Type-Options Header Missing"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 134, "snippet": "X-Content-Type-Options Header Missing"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 134, "snippet": "X-Content-Type-Options Header Missing"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 57, "snippet": "[http-missing-security-headers:x-content-type-options] [http] [info] http://10.247.67.116:8080"}]}, {"title": "Missing X-Content-Type-Options header", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 5.2, "confidence": 0.82, "status": "Likely", "summary": "Nikto reported that 10.247.67.116:3000 does not return the X-Content-Type-Options header.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the x-content-type-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nikto"], "evidence": ["/: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 197, "snippet": "/: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/"}]}, {"title": "Publicly exposed metadata file: /.gitignore", "asset": "10.247.67.116:8080", "location": "/.gitignore", "risk_label": "Medium", "risk_score": 5.2, "confidence": 0.72, "status": "Needs review", "summary": "10.247.67.116:8080 exposes the repository metadata file /.gitignore.", "why_it_matters": "Operational metadata can reveal project structure and aid follow-on reconnaissance.", "remediation": "Keep repository metadata and developer-only support files out of the published web root.", "reported_by": ["nikto"], "evidence": ["/.gitignore: .gitignore file found. It is possible to grasp the directory structure."], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 177, "snippet": "/.gitignore: .gitignore file found. It is possible to grasp the directory structure."}]}, {"title": "Publicly exposed metadata file: /readme.md", "asset": "10.247.67.116:8080", "location": "/readme.md", "risk_label": "Medium", "risk_score": 4.8, "confidence": 0.97, "status": "Confirmed", "summary": "Nuclei discovered the publicly reachable documentation file /readme.md on 10.247.67.116:8080.", "why_it_matters": "Operational metadata can reveal project structure and aid follow-on reconnaissance.", "remediation": "Keep repository metadata and developer-only support files out of the published web root.", "reported_by": ["dirsearch", "nikto", "nuclei"], "evidence": ["/README.md: Readme Found.", "[readme-md] [http] [info] http://10.247.67.116:8080/README.md", "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.md", "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.MD", "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/readme.md", "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/ReadMe.md", "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/Readme.md"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 178, "snippet": "/README.md: Readme Found."}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 72, "snippet": "[readme-md] [http] [info] http://10.247.67.116:8080/README.md"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 34, "snippet": "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.md"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 35, "snippet": "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.MD"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 36, "snippet": "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/readme.md"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 37, "snippet": "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/ReadMe.md"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 38, "snippet": "[01:02:45] 200 -    2KB - http://10.247.67.116:8080/Readme.md"}]}, {"title": "CSP fallback directives are incomplete", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 4.7, "confidence": 0.72, "status": "Needs review", "summary": "ZAP reported CSP fallback gaps on 10.247.67.116:3000.", "why_it_matters": "A partially defined CSP is weaker than intended and may leave browser fallback behavior open in unsafe ways.", "remediation": "Define explicit fallback CSP directives or strengthen the policy so browser behavior does not fall back to permissive defaults.", "reported_by": ["zap"], "evidence": ["http://10.247.67.116:3000 (404 Not Found)", "http://10.247.67.116:3000/robots.txt (404 Not Found)", "http://10.247.67.116:3000/sitemap.xml (404 Not Found)"], "sources": [{"tool": "zap", "file_name": "zap.txt", "line_number": 342, "snippet": "CSP: Failure to Define Directive with No Fallback"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 342, "snippet": "CSP: Failure to Define Directive with No Fallback"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 342, "snippet": "CSP: Failure to Define Directive with No Fallback"}]}, {"title": "Missing Content-Type header", "asset": "10.247.67.116:8080", "location": "/", "risk_label": "Medium", "risk_score": 4.4, "confidence": 0.78, "status": "Likely", "summary": "Nuclei reported that content-type is missing on 10.247.67.116:8080.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the content-type header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei"], "evidence": ["[http-missing-security-headers:missing-content-type] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 67, "snippet": "[http-missing-security-headers:missing-content-type] [http] [info] http://10.247.67.116:8080"}]}, {"title": "Missing Referrer-Policy header", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Medium", "risk_score": 4.1, "confidence": 0.78, "status": "Likely", "summary": "Nuclei reported that referrer-policy is missing on 10.247.67.116:3000.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the referrer-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei"], "evidence": ["[http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:3000"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 55, "snippet": "[http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:3000"}]}, {"title": "Missing Referrer-Policy header", "asset": "10.247.67.116:8080", "location": "/", "risk_label": "Medium", "risk_score": 4.1, "confidence": 0.78, "status": "Likely", "summary": "Nuclei reported that referrer-policy is missing on 10.247.67.116:8080.", "why_it_matters": "Missing browser-facing security headers weakens baseline protections against common client-side attack paths.", "remediation": "Add the referrer-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.", "reported_by": ["nuclei"], "evidence": ["[http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:8080"], "sources": [{"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 64, "snippet": "[http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:8080"}]}, {"title": "Repository metadata paths are web-accessible but blocked", "asset": "10.247.67.116:8080", "location": "Multiple .git paths", "risk_label": "Low", "risk_score": 2.8, "confidence": 0.76, "status": "Likely", "summary": "dirsearch found 14 .git-related paths on 10.247.67.116:8080 returning 403, which suggests repository metadata is inside the served tree even though direct reads were blocked.", "why_it_matters": "Version-control metadata should not be web-accessible, even when direct reads are blocked.", "remediation": "Move VCS metadata outside the served directory and return 404 for those paths where possible.", "reported_by": ["dirsearch"], "evidence": ["/.git, /.git/config, /.git/description, /.git/fetch_head, /.git/head"], "sources": [{"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 1, "snippet": "/.git, /.git/config, /.git/description, /.git/fetch_head, /.git/head"}]}, {"title": "Cacheable content warning", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Low", "risk_score": 2.2, "confidence": 0.58, "status": "Needs review", "summary": "ZAP flagged cacheable content behavior on 10.247.67.116:3000.", "why_it_matters": "Unexpectedly cacheable content can expose sensitive or stale responses through shared caches.", "remediation": "Mark dynamic or user-specific responses with explicit no-store or no-cache headers when they should not be cached.", "reported_by": ["zap"], "evidence": ["http://10.247.67.116:3000 (404 Not Found)"], "sources": [{"tool": "zap", "file_name": "zap.txt", "line_number": 338, "snippet": "Storable and Cacheable Content"}]}, {"title": "Potential backup or certificate artifacts discovered", "asset": "10.247.67.116:8080", "location": "Multiple paths", "risk_label": "Low", "risk_score": 2.0, "confidence": 0.28, "status": "Candidate", "summary": "Nikto reported 160 backup-like file names under 10.247.67.116:8080; this should be treated as a low-confidence candidate until any file is confirmed downloadable.", "why_it_matters": "Backup-like artifacts in the web root may expose historic code or sensitive data if any are truly downloadable.", "remediation": "Search the deployment artifact and web root for backup or certificate leftovers and remove any that should never be public.", "reported_by": ["nikto"], "evidence": ["Examples: /10.247.67.116.alz, /10.247.67.116.cer, /10.247.67.116.egg, /10.247.67.116.jks, /10.247.67.116.pem"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 0, "snippet": "160 backup-like file candidates"}]}, {"title": "Server leaks framework via \"X-Powered-By\"", "asset": "10.247.67.116:3000", "location": "/", "risk_label": "Low", "risk_score": 1.8, "confidence": 0.87, "status": "Likely", "summary": "The response on 10.247.67.116:3000 discloses framework information through the \"X-Powered-By\" header.", "why_it_matters": "Technology and framework leaks help attackers tailor exploits and fingerprint the application stack.", "remediation": "Suppress identifying response headers and avoid exposing framework details in production error responses.", "reported_by": ["nikto", "nmap", "whatweb", "zap"], "evidence": ["|   X-Powered-By: Express", "/: Retrieved x-powered-by header: Express.", "http://10.247.67.116:3000 (404 Not Found)", "http://10.247.67.116:3000/robots.txt (404 Not Found)", "http://10.247.67.116:3000/sitemap.xml (404 Not Found)", "Summary   : HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]"], "sources": [{"tool": "nmap", "file_name": "nmap.txt", "line_number": 10, "snippet": "|   X-Powered-By: Express"}, {"tool": "nikto", "file_name": "nikto.txt", "line_number": 193, "snippet": "/: Retrieved x-powered-by header: Express."}, {"tool": "zap", "file_name": "zap.txt", "line_number": 330, "snippet": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 330, "snippet": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"}, {"tool": "zap", "file_name": "zap.txt", "line_number": 330, "snippet": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)"}, {"tool": "whatweb", "file_name": "whatweb.txt", "line_number": 54, "snippet": "Summary   : HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]"}]}, {"title": "robots.txt is publicly reachable", "asset": "10.247.67.116:8080", "location": "/robots.txt", "risk_label": "Low", "risk_score": 1.1, "confidence": 0.99, "status": "Confirmed", "summary": "10.247.67.116:8080 exposes robots.txt and Nikto noted that it contains entries worth manual review.", "why_it_matters": "Public metadata files can disclose crawl paths or internal references that are useful during enumeration.", "remediation": "Review the file contents and keep only intentionally public entries that do not disclose sensitive paths or operational detail.", "reported_by": ["dirsearch", "nikto", "nuclei"], "evidence": ["/robots.txt: contains 5 entries which should be manually viewed. See: https://developer.mozilla.org/en-US/docs/Glossary/Robots.txt", "[robots-txt] [http] [info] http://10.247.67.116:8080/robots.txt", "[robots-txt-endpoint] [http] [info] http://10.247.67.116:8080/robots.txt", "[01:02:45] 200 -  174B  - http://10.247.67.116:8080/robots.txt"], "sources": [{"tool": "nikto", "file_name": "nikto.txt", "line_number": 15, "snippet": "/robots.txt: contains 5 entries which should be manually viewed. See: https://developer.mozilla.org/en-US/docs/Glossary/Robots.txt"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 69, "snippet": "[robots-txt] [http] [info] http://10.247.67.116:8080/robots.txt"}, {"tool": "nuclei", "file_name": "nuclei.txt", "line_number": 70, "snippet": "[robots-txt-endpoint] [http] [info] http://10.247.67.116:8080/robots.txt"}, {"tool": "dirsearch", "file_name": "dirsearch.txt", "line_number": 39, "snippet": "[01:02:45] 200 -  174B  - http://10.247.67.116:8080/robots.txt"}]}], "suppressed": ["nmap: suppressed 2 service fingerprint lines from nmap.txt.", "zap: suppressed unsupported alert 'Information Disclosure - Suspicious Comments' from zap.txt.", "zap: suppressed unsupported alert 'Information Disclosure - Suspicious Comments' from zap.txt.", "zap: suppressed unsupported alert 'Storable but Non-Cacheable Content' from zap.txt.", "zap: suppressed unsupported alert 'Modern Web Application' from zap.txt.", "zap: suppressed unsupported alert 'Modern Web Application' from zap.txt.", "zap: suppressed unsupported alert 'Cross-Origin-Embedder-Policy Header Missing or Invalid' from zap.txt.", "zap: suppressed unsupported alert 'Cross-Origin-Embedder-Policy Header Missing or Invalid' from zap.txt.", "zap: suppressed 121 PASS-only checks from zap.txt.", "nuclei: suppressed 38 noisy or unsupported lines from nuclei.txt.", "nuclei: reviewed 29 informational lines while keeping only supported detections from nuclei.txt.", "dirsearch: suppressed 10 likely SPA fallback or fuzzing-noise hits from dirsearch.txt.", "wapiti: noted 2 skipped-request lines in wapiti.txt.", "arachni: suppressed 2 zero-issue summary blocks from arachni.txt.", "arachni: suppressed 1 crawl-noise lines from arachni.txt."], "markdown": "# Consolidated Web Scan Report\n\n## Executive Summary\n\n- Scan folder: `C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports`\n- Assets covered: 10.247.67.116:3000, 10.247.67.116:3306, 10.247.67.116:8080\n- Total deduplicated findings in main table: 31\n- Severity distribution: Critical 1, High 4, Medium 21, Low 5\n- Top 3 issues:\n  - Confirmed SQL injection with data extraction on 10.247.67.116 (Critical 9.8)\n  - Publicly exposed file: /package-lock.json on 10.247.67.116:8080 (High 8.4)\n  - Publicly exposed file: /package.json on 10.247.67.116:8080 (High 8.4)\n\n## Asset Inventory\n\n### 10.247.67.116:3000\n- Services: http\n- Technologies: Express\n- Titles: Error\n- Notable paths: /\n- Notes: HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]; Node.js Express framework; Supported methods: GET HEAD POST OPTIONS DELETE PUT TRACE; X-Content-Type-Options: nosniff present\n\n### 10.247.67.116:3306\n- Services: mysql\n- Technologies: MySQL\n- Titles: None captured\n- Notable paths: None captured\n- Notes: \"Version:\",\"Transport: tcp\"\n\n### 10.247.67.116:8080\n- Services: http-proxy\n- Technologies: None captured\n- Titles: Sample Project\n- Notable paths: /, /login, /contact, /menu, /reservations, /blog, /robots.txt, /package.json, /package-lock.json, /readme.md, /src/app.js, /src/main.tsx\n- Notes: HTML5, Meta-Author[Lovable], Open-Graph-Protocol[website], Script[module]; Supported methods: GET HEAD POST OPTIONS DELETE PUT TRACE\n\n## Deduplicated Findings\n\n| Risk | Title | Asset | Confidence | Reported By | Status |\n| --- | --- | --- | --- | --- | --- |\n| Critical (9.8) | Confirmed SQL injection with data extraction | 10.247.67.116 | 0.99 | sqlmap | Confirmed |\n| High (8.4) | Publicly exposed file: /package-lock.json | 10.247.67.116:8080 | 0.98 | dirsearch, nuclei | Confirmed |\n| High (8.4) | Publicly exposed file: /package.json | 10.247.67.116:8080 | 0.98 | dirsearch, nikto, nuclei | Confirmed |\n| High (8.2) | Publicly exposed file: /src/app.js | 10.247.67.116:8080 | 0.93 | dirsearch | Confirmed |\n| High (8.2) | Publicly exposed file: /tsconfig.json | 10.247.67.116:8080 | 0.93 | dirsearch | Confirmed |\n| Medium (6.8) | TRACE method exposed | 10.247.67.116:3000 | 0.95 | nmap, wapiti | Confirmed |\n| Medium (6.7) | Development environment indicators exposed | 10.247.67.116:3000 | 0.78 | nuclei | Likely |\n| Medium (6.6) | TRACE method exposed | 10.247.67.116:8080 | 0.65 | nmap | Needs review |\n| Medium (6.4) | Wildcard CORS policy observed | 10.247.67.116:3000 | 0.85 | nmap, whatweb, zap | Likely |\n| Medium (6.0) | DELETE method exposed | 10.247.67.116:3000 | 0.73 | nmap, wapiti | Needs review |\n| Medium (6.0) | Missing X-Frame-Options header | 10.247.67.116:3000 | 0.87 | nikto, nuclei | Likely |\n| Medium (6.0) | PUT method exposed | 10.247.67.116:3000 | 0.73 | nmap, wapiti | Needs review |\n| Medium (6.0) | DELETE method exposed | 10.247.67.116:8080 | 0.73 | nmap, wapiti | Needs review |\n| Medium (6.0) | Missing Content-Security-Policy header | 10.247.67.116:8080 | 0.83 | nuclei, zap | Likely |\n| Medium (6.0) | Missing X-Frame-Options header | 10.247.67.116:8080 | 0.87 | nikto, nuclei, zap | Likely |\n| Medium (6.0) | PUT method exposed | 10.247.67.116:8080 | 0.73 | nmap, wapiti | Needs review |\n| Medium (5.4) | Missing Permissions-Policy header | 10.247.67.116:3000 | 0.83 | nuclei, zap | Likely |\n| Medium (5.4) | Missing Permissions-Policy header | 10.247.67.116:8080 | 0.83 | nuclei, zap | Likely |\n| Medium (5.4) | Missing X-Content-Type-Options header | 10.247.67.116:8080 | 0.87 | nikto, nuclei, zap | Likely |\n| Medium (5.2) | Missing X-Content-Type-Options header | 10.247.67.116:3000 | 0.82 | nikto | Likely |\n| Medium (5.2) | Publicly exposed metadata file: /.gitignore | 10.247.67.116:8080 | 0.72 | nikto | Needs review |\n| Medium (4.8) | Publicly exposed metadata file: /readme.md | 10.247.67.116:8080 | 0.97 | dirsearch, nikto, nuclei | Confirmed |\n| Medium (4.7) | CSP fallback directives are incomplete | 10.247.67.116:3000 | 0.72 | zap | Needs review |\n| Medium (4.4) | Missing Content-Type header | 10.247.67.116:8080 | 0.78 | nuclei | Likely |\n| Medium (4.1) | Missing Referrer-Policy header | 10.247.67.116:3000 | 0.78 | nuclei | Likely |\n| Medium (4.1) | Missing Referrer-Policy header | 10.247.67.116:8080 | 0.78 | nuclei | Likely |\n| Low (2.8) | Repository metadata paths are web-accessible but blocked | 10.247.67.116:8080 | 0.76 | dirsearch | Likely |\n| Low (2.2) | Cacheable content warning | 10.247.67.116:3000 | 0.58 | zap | Needs review |\n| Low (2.0) | Potential backup or certificate artifacts discovered | 10.247.67.116:8080 | 0.28 | nikto | Candidate |\n| Low (1.8) | Server leaks framework via \"X-Powered-By\" | 10.247.67.116:3000 | 0.87 | nikto, nmap, whatweb, zap | Likely |\n| Low (1.1) | robots.txt is publicly reachable | 10.247.67.116:8080 | 0.99 | dirsearch, nikto, nuclei | Confirmed |\n\n## Detailed Findings\n\n### 1. Confirmed SQL injection with data extraction\n\n- Risk: Critical (9.8)\n- Asset: 10.247.67.116\n- Location: JSON username ((custom) POST)\n- Confidence: 0.99\n- Reported by: sqlmap\n- Status: Confirmed\n\n**Summary**  \nsqlmap reported a confirmed injection issue on parameter JSON username ((custom) POST) and 3 row(s) from insecure_login_db.users.\n\n**Why It Matters**  \nAttackers can manipulate database queries, extract data, and potentially pivot deeper into the application.\n\n**Remediation**  \nUse parameterized queries everywhere, validate server-side inputs, and store passwords as strong salted hashes instead of plaintext.\n\n**Evidence**\n- Parameter: JSON username ((custom) POST)\n- Web technology: Express\n- DBMS: MySQL >= 5.0.12\n- Database/Table: insecure_login_db.users\n- Rows returned: 3\n- Credential rows were dumped, but usernames and passwords are redacted in this report.\n\n**Source References**\n- `sqlmap`: sqlmap.txt:1 - sqlmap resumed injection point\n\n### 2. Publicly exposed file: /package-lock.json\n\n- Risk: High (8.4)\n- Asset: 10.247.67.116:8080\n- Location: /package-lock.json\n- Confidence: 0.98\n- Reported by: dirsearch, nuclei\n- Status: Confirmed\n\n**Summary**  \ndirsearch confirmed that /package-lock.json is directly reachable on 10.247.67.116:8080.\n\n**Why It Matters**  \nPublicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.\n\n**Remediation**  \nRemove these files from the deployed web root or block direct access to them through the web server or application routing layer.\n\n**Evidence**\n- [package-json] [http] [info] http://10.247.67.116:8080/package-lock.json\n- [01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json\n\n**Source References**\n- `nuclei`: nuclei.txt:26 - [package-json] [http] [info] http://10.247.67.116:8080/package-lock.json\n- `dirsearch`: dirsearch.txt:33 - [01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json\n\n### 3. Publicly exposed file: /package.json\n\n- Risk: High (8.4)\n- Asset: 10.247.67.116:8080\n- Location: /package.json\n- Confidence: 0.98\n- Reported by: dirsearch, nikto, nuclei\n- Status: Confirmed\n\n**Summary**  \nNikto identified /package.json as a publicly reachable package artifact on 10.247.67.116:8080.\n\n**Why It Matters**  \nPublicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.\n\n**Remediation**  \nRemove these files from the deployed web root or block direct access to them through the web server or application routing layer.\n\n**Evidence**\n- /package.json: Node.js package file found. It may contain sensitive information.\n- [package-json] [http] [info] http://10.247.67.116:8080/package.json\n- [01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json\n\n**Source References**\n- `nikto`: nikto.txt:176 - /package.json: Node.js package file found. It may contain sensitive information.\n- `nuclei`: nuclei.txt:25 - [package-json] [http] [info] http://10.247.67.116:8080/package.json\n- `dirsearch`: dirsearch.txt:32 - [01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json\n\n### 4. Publicly exposed file: /src/app.js\n\n- Risk: High (8.2)\n- Asset: 10.247.67.116:8080\n- Location: /src/app.js\n- Confidence: 0.93\n- Reported by: dirsearch\n- Status: Confirmed\n\n**Summary**  \ndirsearch confirmed that /src/app.js is directly reachable on 10.247.67.116:8080.\n\n**Why It Matters**  \nPublicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.\n\n**Remediation**  \nRemove these files from the deployed web root or block direct access to them through the web server or application routing layer.\n\n**Evidence**\n- [01:02:46] 200 -   15KB - http://10.247.67.116:8080/src/app.js\n\n**Source References**\n- `dirsearch`: dirsearch.txt:41 - [01:02:46] 200 -   15KB - http://10.247.67.116:8080/src/app.js\n\n### 5. Publicly exposed file: /tsconfig.json\n\n- Risk: High (8.2)\n- Asset: 10.247.67.116:8080\n- Location: /tsconfig.json\n- Confidence: 0.93\n- Reported by: dirsearch\n- Status: Confirmed\n\n**Summary**  \ndirsearch confirmed that /tsconfig.json is directly reachable on 10.247.67.116:8080.\n\n**Why It Matters**  \nPublicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.\n\n**Remediation**  \nRemove these files from the deployed web root or block direct access to them through the web server or application routing layer.\n\n**Evidence**\n- [01:02:47] 200 -  419B  - http://10.247.67.116:8080/tsconfig.json\n\n**Source References**\n- `dirsearch`: dirsearch.txt:42 - [01:02:47] 200 -  419B  - http://10.247.67.116:8080/tsconfig.json\n\n### 6. TRACE method exposed\n\n- Risk: Medium (6.8)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.95\n- Reported by: nmap, wapiti\n- Status: Confirmed\n\n**Summary**  \nWapiti observed the HTTP method TRACE behaving differently from a normal GET response on 10.247.67.116:3000.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n- [!] TRACE method is allowed on the server\n- Method TRACE returned a body content different from GET method on http://10.247.67.116:3000/\n\n**Source References**\n- `nmap`: nmap.txt:8 - |_  Potentially risky methods: DELETE PUT TRACE\n- `wapiti`: wapiti.txt:63 - [!] TRACE method is allowed on the server\n- `wapiti`: wapiti.txt:64 - Method TRACE returned a body content different from GET method on http://10.247.67.116:3000/\n\n### 7. Development environment indicators exposed\n\n- Risk: Medium (6.7)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.78\n- Reported by: nuclei\n- Status: Likely\n\n**Summary**  \nNuclei matched a Node/Express development environment signature on 10.247.67.116:3000.\n\n**Why It Matters**  \nDevelopment endpoints and tooling are not intended for production exposure and often reveal extra internals.\n\n**Remediation**  \nDo not expose development servers or hot-reload tooling outside trusted development environments.\n\n**Evidence**\n- [node-express-dev-env] [http] [medium] http://10.247.67.116:3000\n\n**Source References**\n- `nuclei`: nuclei.txt:22 - [node-express-dev-env] [http] [medium] http://10.247.67.116:3000\n\n### 8. TRACE method exposed\n\n- Risk: Medium (6.6)\n- Asset: 10.247.67.116:8080\n- Location: /\n- Confidence: 0.65\n- Reported by: nmap\n- Status: Needs review\n\n**Summary**  \nNmap reported the potentially risky HTTP method TRACE on 10.247.67.116:8080.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n\n**Source References**\n- `nmap`: nmap.txt:66 - |_  Potentially risky methods: DELETE PUT TRACE\n\n### 9. Wildcard CORS policy observed\n\n- Risk: Medium (6.4)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.85\n- Reported by: nmap, whatweb, zap\n- Status: Likely\n\n**Summary**  \n10.247.67.116:3000 returned Access-Control-Allow-Origin: * in the HTTP response headers.\n\n**Why It Matters**  \nPermissive cross-origin policy can allow untrusted origins to interact with application responses.\n\n**Remediation**  \nRestrict allowed origins to trusted domains and review whether credentials, non-simple methods, or sensitive responses are exposed cross-origin.\n\n**Evidence**\n- |   Access-Control-Allow-Origin: *\n- http://10.247.67.116:3000 (404 Not Found)\n- http://10.247.67.116:3000/robots.txt (404 Not Found)\n- http://10.247.67.116:3000/sitemap.xml (404 Not Found)\n- Access-Control-Allow-Origin: *\n\n**Source References**\n- `nmap`: nmap.txt:11 - |   Access-Control-Allow-Origin: *\n- `zap`: zap.txt:358 - Cross-Domain Misconfiguration\n- `zap`: zap.txt:358 - Cross-Domain Misconfiguration\n- `zap`: zap.txt:358 - Cross-Domain Misconfiguration\n- `whatweb`: whatweb.txt:78 - Access-Control-Allow-Origin: *\n\n### 10. DELETE method exposed\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.73\n- Reported by: nmap, wapiti\n- Status: Needs review\n\n**Summary**  \nWapiti observed the HTTP method DELETE behaving differently from a normal GET response on 10.247.67.116:3000.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n- Method DELETE returned a body content different from GET method on http://10.247.67.116:3000/\n\n**Source References**\n- `nmap`: nmap.txt:8 - |_  Potentially risky methods: DELETE PUT TRACE\n- `wapiti`: wapiti.txt:65 - Method DELETE returned a body content different from GET method on http://10.247.67.116:3000/\n\n### 11. Missing X-Frame-Options header\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.87\n- Reported by: nikto, nuclei\n- Status: Likely\n\n**Summary**  \nNikto reported that 10.247.67.116:3000 does not return the X-Frame-Options header.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the x-frame-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options\n- [http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:3000\n\n**Source References**\n- `nikto`: nikto.txt:195 - /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options\n- `nuclei`: nuclei.txt:49 - [http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:3000\n\n### 12. PUT method exposed\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.73\n- Reported by: nmap, wapiti\n- Status: Needs review\n\n**Summary**  \nWapiti observed the HTTP method PUT behaving differently from a normal GET response on 10.247.67.116:3000.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n- Method PUT returned a body content different from GET method on http://10.247.67.116:3000/\n\n**Source References**\n- `nmap`: nmap.txt:8 - |_  Potentially risky methods: DELETE PUT TRACE\n- `wapiti`: wapiti.txt:60 - Method PUT returned a body content different from GET method on http://10.247.67.116:3000/\n\n### 13. DELETE method exposed\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:8080\n- Location: /\n- Confidence: 0.73\n- Reported by: nmap, wapiti\n- Status: Needs review\n\n**Summary**  \nWapiti observed the HTTP method DELETE behaving differently from a normal GET response on 10.247.67.116:8080.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n- Method DELETE returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx\n\n**Source References**\n- `nmap`: nmap.txt:66 - |_  Potentially risky methods: DELETE PUT TRACE\n- `wapiti`: wapiti.txt:32 - Method DELETE returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx\n\n### 14. Missing Content-Security-Policy header\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:8080\n- Location: Multiple paths\n- Confidence: 0.83\n- Reported by: nuclei, zap\n- Status: Likely\n\n**Summary**  \nNuclei reported that content-security-policy is missing on 10.247.67.116:8080.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the content-security-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- http://10.247.67.116:8080 (200 OK)\n- http://10.247.67.116:8080/ (200 OK)\n- http://10.247.67.116:8080/sitemap.xml (200 OK)\n- [http-missing-security-headers:content-security-policy] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `zap`: zap.txt:154 - Content Security Policy (CSP) Header Not Set\n- `zap`: zap.txt:154 - Content Security Policy (CSP) Header Not Set\n- `nuclei`: nuclei.txt:61 - [http-missing-security-headers:content-security-policy] [http] [info] http://10.247.67.116:8080\n\n### 15. Missing X-Frame-Options header\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:8080\n- Location: Multiple paths\n- Confidence: 0.87\n- Reported by: nikto, nuclei, zap\n- Status: Likely\n\n**Summary**  \nNikto reported that 10.247.67.116:8080 does not return the X-Frame-Options header.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the x-frame-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options\n- http://10.247.67.116:8080 (200 OK)\n- http://10.247.67.116:8080/ (200 OK)\n- http://10.247.67.116:8080/sitemap.xml (200 OK)\n- [http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `nikto`: nikto.txt:12 - /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options\n- `zap`: zap.txt:126 - Missing Anti-clickjacking Header\n- `zap`: zap.txt:126 - Missing Anti-clickjacking Header\n- `nuclei`: nuclei.txt:63 - [http-missing-security-headers:x-frame-options] [http] [info] http://10.247.67.116:8080\n\n### 16. PUT method exposed\n\n- Risk: Medium (6.0)\n- Asset: 10.247.67.116:8080\n- Location: /\n- Confidence: 0.73\n- Reported by: nmap, wapiti\n- Status: Needs review\n\n**Summary**  \nWapiti observed the HTTP method PUT behaving differently from a normal GET response on 10.247.67.116:8080.\n\n**Why It Matters**  \nUnnecessary HTTP verbs can widen the attack surface and enable actions that should not be exposed publicly.\n\n**Remediation**  \nDisable unnecessary HTTP methods such as TRACE, PUT, and DELETE on public routes unless they are explicitly required and protected.\n\n**Evidence**\n- |_  Potentially risky methods: DELETE PUT TRACE\n- Method PUT returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx\n\n**Source References**\n- `nmap`: nmap.txt:66 - |_  Potentially risky methods: DELETE PUT TRACE\n- `wapiti`: wapiti.txt:33 - Method PUT returned a body content different from GET method on http://10.247.67.116:8080/src/main.tsx\n\n### 17. Missing Permissions-Policy header\n\n- Risk: Medium (5.4)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.83\n- Reported by: nuclei, zap\n- Status: Likely\n\n**Summary**  \nNuclei reported that permissions-policy is missing on 10.247.67.116:3000.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the permissions-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- http://10.247.67.116:3000 (404 Not Found)\n- http://10.247.67.116:3000/robots.txt (404 Not Found)\n- http://10.247.67.116:3000/sitemap.xml (404 Not Found)\n- [http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:3000\n\n**Source References**\n- `zap`: zap.txt:350 - Permissions Policy Header Not Set\n- `zap`: zap.txt:350 - Permissions Policy Header Not Set\n- `zap`: zap.txt:350 - Permissions Policy Header Not Set\n- `nuclei`: nuclei.txt:48 - [http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:3000\n\n### 18. Missing Permissions-Policy header\n\n- Risk: Medium (5.4)\n- Asset: 10.247.67.116:8080\n- Location: Multiple paths\n- Confidence: 0.83\n- Reported by: nuclei, zap\n- Status: Likely\n\n**Summary**  \nNuclei reported that permissions-policy is missing on 10.247.67.116:8080.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the permissions-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- http://10.247.67.116:8080 (200 OK)\n- http://10.247.67.116:8080/ (200 OK)\n- http://10.247.67.116:8080/@vite/client (200 OK)\n- http://10.247.67.116:8080/sitemap.xml (200 OK)\n- http://10.247.67.116:8080/src/main.tsx (200 OK)\n- [http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `zap`: zap.txt:166 - Permissions Policy Header Not Set\n- `zap`: zap.txt:166 - Permissions Policy Header Not Set\n- `zap`: zap.txt:166 - Permissions Policy Header Not Set\n- `zap`: zap.txt:166 - Permissions Policy Header Not Set\n- `nuclei`: nuclei.txt:62 - [http-missing-security-headers:permissions-policy] [http] [info] http://10.247.67.116:8080\n\n### 19. Missing X-Content-Type-Options header\n\n- Risk: Medium (5.4)\n- Asset: 10.247.67.116:8080\n- Location: Multiple paths\n- Confidence: 0.87\n- Reported by: nikto, nuclei, zap\n- Status: Likely\n\n**Summary**  \nNikto reported that 10.247.67.116:8080 does not return the X-Content-Type-Options header.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the x-content-type-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/\n- http://10.247.67.116:8080 (200 OK)\n- http://10.247.67.116:8080/ (200 OK)\n- http://10.247.67.116:8080/robots.txt (200 OK)\n- http://10.247.67.116:8080/sitemap.xml (200 OK)\n- http://10.247.67.116:8080/src/main.tsx (200 OK)\n- [http-missing-security-headers:x-content-type-options] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `nikto`: nikto.txt:13 - /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/\n- `zap`: zap.txt:134 - X-Content-Type-Options Header Missing\n- `zap`: zap.txt:134 - X-Content-Type-Options Header Missing\n- `zap`: zap.txt:134 - X-Content-Type-Options Header Missing\n- `zap`: zap.txt:134 - X-Content-Type-Options Header Missing\n- `nuclei`: nuclei.txt:57 - [http-missing-security-headers:x-content-type-options] [http] [info] http://10.247.67.116:8080\n\n### 20. Missing X-Content-Type-Options header\n\n- Risk: Medium (5.2)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.82\n- Reported by: nikto\n- Status: Likely\n\n**Summary**  \nNikto reported that 10.247.67.116:3000 does not return the X-Content-Type-Options header.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the x-content-type-options header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/\n\n**Source References**\n- `nikto`: nikto.txt:197 - /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type. See: https://www.netsparker.com/web-vulnerability-scanner/vulnerabilities/missing-content-type-header/\n\n### 21. Publicly exposed metadata file: /.gitignore\n\n- Risk: Medium (5.2)\n- Asset: 10.247.67.116:8080\n- Location: /.gitignore\n- Confidence: 0.72\n- Reported by: nikto\n- Status: Needs review\n\n**Summary**  \n10.247.67.116:8080 exposes the repository metadata file /.gitignore.\n\n**Why It Matters**  \nOperational metadata can reveal project structure and aid follow-on reconnaissance.\n\n**Remediation**  \nKeep repository metadata and developer-only support files out of the published web root.\n\n**Evidence**\n- /.gitignore: .gitignore file found. It is possible to grasp the directory structure.\n\n**Source References**\n- `nikto`: nikto.txt:177 - /.gitignore: .gitignore file found. It is possible to grasp the directory structure.\n\n### 22. Publicly exposed metadata file: /readme.md\n\n- Risk: Medium (4.8)\n- Asset: 10.247.67.116:8080\n- Location: /readme.md\n- Confidence: 0.97\n- Reported by: dirsearch, nikto, nuclei\n- Status: Confirmed\n\n**Summary**  \nNuclei discovered the publicly reachable documentation file /readme.md on 10.247.67.116:8080.\n\n**Why It Matters**  \nOperational metadata can reveal project structure and aid follow-on reconnaissance.\n\n**Remediation**  \nKeep repository metadata and developer-only support files out of the published web root.\n\n**Evidence**\n- /README.md: Readme Found.\n- [readme-md] [http] [info] http://10.247.67.116:8080/README.md\n- [01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.md\n- [01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.MD\n- [01:02:45] 200 -    2KB - http://10.247.67.116:8080/readme.md\n- [01:02:45] 200 -    2KB - http://10.247.67.116:8080/ReadMe.md\n- [01:02:45] 200 -    2KB - http://10.247.67.116:8080/Readme.md\n\n**Source References**\n- `nikto`: nikto.txt:178 - /README.md: Readme Found.\n- `nuclei`: nuclei.txt:72 - [readme-md] [http] [info] http://10.247.67.116:8080/README.md\n- `dirsearch`: dirsearch.txt:34 - [01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.md\n- `dirsearch`: dirsearch.txt:35 - [01:02:45] 200 -    2KB - http://10.247.67.116:8080/README.MD\n- `dirsearch`: dirsearch.txt:36 - [01:02:45] 200 -    2KB - http://10.247.67.116:8080/readme.md\n- `dirsearch`: dirsearch.txt:37 - [01:02:45] 200 -    2KB - http://10.247.67.116:8080/ReadMe.md\n- `dirsearch`: dirsearch.txt:38 - [01:02:45] 200 -    2KB - http://10.247.67.116:8080/Readme.md\n\n### 23. CSP fallback directives are incomplete\n\n- Risk: Medium (4.7)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.72\n- Reported by: zap\n- Status: Needs review\n\n**Summary**  \nZAP reported CSP fallback gaps on 10.247.67.116:3000.\n\n**Why It Matters**  \nA partially defined CSP is weaker than intended and may leave browser fallback behavior open in unsafe ways.\n\n**Remediation**  \nDefine explicit fallback CSP directives or strengthen the policy so browser behavior does not fall back to permissive defaults.\n\n**Evidence**\n- http://10.247.67.116:3000 (404 Not Found)\n- http://10.247.67.116:3000/robots.txt (404 Not Found)\n- http://10.247.67.116:3000/sitemap.xml (404 Not Found)\n\n**Source References**\n- `zap`: zap.txt:342 - CSP: Failure to Define Directive with No Fallback\n- `zap`: zap.txt:342 - CSP: Failure to Define Directive with No Fallback\n- `zap`: zap.txt:342 - CSP: Failure to Define Directive with No Fallback\n\n### 24. Missing Content-Type header\n\n- Risk: Medium (4.4)\n- Asset: 10.247.67.116:8080\n- Location: /\n- Confidence: 0.78\n- Reported by: nuclei\n- Status: Likely\n\n**Summary**  \nNuclei reported that content-type is missing on 10.247.67.116:8080.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the content-type header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- [http-missing-security-headers:missing-content-type] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `nuclei`: nuclei.txt:67 - [http-missing-security-headers:missing-content-type] [http] [info] http://10.247.67.116:8080\n\n### 25. Missing Referrer-Policy header\n\n- Risk: Medium (4.1)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.78\n- Reported by: nuclei\n- Status: Likely\n\n**Summary**  \nNuclei reported that referrer-policy is missing on 10.247.67.116:3000.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the referrer-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- [http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:3000\n\n**Source References**\n- `nuclei`: nuclei.txt:55 - [http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:3000\n\n### 26. Missing Referrer-Policy header\n\n- Risk: Medium (4.1)\n- Asset: 10.247.67.116:8080\n- Location: /\n- Confidence: 0.78\n- Reported by: nuclei\n- Status: Likely\n\n**Summary**  \nNuclei reported that referrer-policy is missing on 10.247.67.116:8080.\n\n**Why It Matters**  \nMissing browser-facing security headers weakens baseline protections against common client-side attack paths.\n\n**Remediation**  \nAdd the referrer-policy header at the application or reverse-proxy layer and verify it is present on all relevant responses.\n\n**Evidence**\n- [http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:8080\n\n**Source References**\n- `nuclei`: nuclei.txt:64 - [http-missing-security-headers:referrer-policy] [http] [info] http://10.247.67.116:8080\n\n### 27. Repository metadata paths are web-accessible but blocked\n\n- Risk: Low (2.8)\n- Asset: 10.247.67.116:8080\n- Location: Multiple .git paths\n- Confidence: 0.76\n- Reported by: dirsearch\n- Status: Likely\n\n**Summary**  \ndirsearch found 14 .git-related paths on 10.247.67.116:8080 returning 403, which suggests repository metadata is inside the served tree even though direct reads were blocked.\n\n**Why It Matters**  \nVersion-control metadata should not be web-accessible, even when direct reads are blocked.\n\n**Remediation**  \nMove VCS metadata outside the served directory and return 404 for those paths where possible.\n\n**Evidence**\n- /.git, /.git/config, /.git/description, /.git/fetch_head, /.git/head\n\n**Source References**\n- `dirsearch`: dirsearch.txt:1 - /.git, /.git/config, /.git/description, /.git/fetch_head, /.git/head\n\n### 28. Cacheable content warning\n\n- Risk: Low (2.2)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.58\n- Reported by: zap\n- Status: Needs review\n\n**Summary**  \nZAP flagged cacheable content behavior on 10.247.67.116:3000.\n\n**Why It Matters**  \nUnexpectedly cacheable content can expose sensitive or stale responses through shared caches.\n\n**Remediation**  \nMark dynamic or user-specific responses with explicit no-store or no-cache headers when they should not be cached.\n\n**Evidence**\n- http://10.247.67.116:3000 (404 Not Found)\n\n**Source References**\n- `zap`: zap.txt:338 - Storable and Cacheable Content\n\n### 29. Potential backup or certificate artifacts discovered\n\n- Risk: Low (2.0)\n- Asset: 10.247.67.116:8080\n- Location: Multiple paths\n- Confidence: 0.28\n- Reported by: nikto\n- Status: Candidate\n\n**Summary**  \nNikto reported 160 backup-like file names under 10.247.67.116:8080; this should be treated as a low-confidence candidate until any file is confirmed downloadable.\n\n**Why It Matters**  \nBackup-like artifacts in the web root may expose historic code or sensitive data if any are truly downloadable.\n\n**Remediation**  \nSearch the deployment artifact and web root for backup or certificate leftovers and remove any that should never be public.\n\n**Evidence**\n- Examples: /10.247.67.116.alz, /10.247.67.116.cer, /10.247.67.116.egg, /10.247.67.116.jks, /10.247.67.116.pem\n\n**Source References**\n- `nikto`: nikto.txt:0 - 160 backup-like file candidates\n\n### 30. Server leaks framework via \"X-Powered-By\"\n\n- Risk: Low (1.8)\n- Asset: 10.247.67.116:3000\n- Location: /\n- Confidence: 0.87\n- Reported by: nikto, nmap, whatweb, zap\n- Status: Likely\n\n**Summary**  \nThe response on 10.247.67.116:3000 discloses framework information through the \"X-Powered-By\" header.\n\n**Why It Matters**  \nTechnology and framework leaks help attackers tailor exploits and fingerprint the application stack.\n\n**Remediation**  \nSuppress identifying response headers and avoid exposing framework details in production error responses.\n\n**Evidence**\n- |   X-Powered-By: Express\n- /: Retrieved x-powered-by header: Express.\n- http://10.247.67.116:3000 (404 Not Found)\n- http://10.247.67.116:3000/robots.txt (404 Not Found)\n- http://10.247.67.116:3000/sitemap.xml (404 Not Found)\n- Summary   : HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]\n\n**Source References**\n- `nmap`: nmap.txt:10 - |   X-Powered-By: Express\n- `nikto`: nikto.txt:193 - /: Retrieved x-powered-by header: Express.\n- `zap`: zap.txt:330 - Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)\n- `zap`: zap.txt:330 - Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)\n- `zap`: zap.txt:330 - Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)\n- `whatweb`: whatweb.txt:54 - Summary   : HTML5, UncommonHeaders[access-control-allow-origin,content-security-policy,x-content-type-options], X-Powered-By[Express]\n\n### 31. robots.txt is publicly reachable\n\n- Risk: Low (1.1)\n- Asset: 10.247.67.116:8080\n- Location: /robots.txt\n- Confidence: 0.99\n- Reported by: dirsearch, nikto, nuclei\n- Status: Confirmed\n\n**Summary**  \n10.247.67.116:8080 exposes robots.txt and Nikto noted that it contains entries worth manual review.\n\n**Why It Matters**  \nPublic metadata files can disclose crawl paths or internal references that are useful during enumeration.\n\n**Remediation**  \nReview the file contents and keep only intentionally public entries that do not disclose sensitive paths or operational detail.\n\n**Evidence**\n- /robots.txt: contains 5 entries which should be manually viewed. See: https://developer.mozilla.org/en-US/docs/Glossary/Robots.txt\n- [robots-txt] [http] [info] http://10.247.67.116:8080/robots.txt\n- [robots-txt-endpoint] [http] [info] http://10.247.67.116:8080/robots.txt\n- [01:02:45] 200 -  174B  - http://10.247.67.116:8080/robots.txt\n\n**Source References**\n- `nikto`: nikto.txt:15 - /robots.txt: contains 5 entries which should be manually viewed. See: https://developer.mozilla.org/en-US/docs/Glossary/Robots.txt\n- `nuclei`: nuclei.txt:69 - [robots-txt] [http] [info] http://10.247.67.116:8080/robots.txt\n- `nuclei`: nuclei.txt:70 - [robots-txt-endpoint] [http] [info] http://10.247.67.116:8080/robots.txt\n- `dirsearch`: dirsearch.txt:39 - [01:02:45] 200 -  174B  - http://10.247.67.116:8080/robots.txt\n\n## Appendix A: Informational Detections\n\n- No informational-only detections were kept outside the main findings table.\n\n## Appendix B: Suppressed Noise\n\n- nmap: suppressed 2 service fingerprint lines from nmap.txt.\n- zap: suppressed unsupported alert 'Information Disclosure - Suspicious Comments' from zap.txt.\n- zap: suppressed unsupported alert 'Storable but Non-Cacheable Content' from zap.txt.\n- zap: suppressed unsupported alert 'Modern Web Application' from zap.txt.\n- zap: suppressed unsupported alert 'Cross-Origin-Embedder-Policy Header Missing or Invalid' from zap.txt.\n- zap: suppressed 121 PASS-only checks from zap.txt.\n- nuclei: suppressed 38 noisy or unsupported lines from nuclei.txt.\n- nuclei: reviewed 29 informational lines while keeping only supported detections from nuclei.txt.\n- dirsearch: suppressed 10 likely SPA fallback or fuzzing-noise hits from dirsearch.txt.\n- wapiti: noted 2 skipped-request lines in wapiti.txt.\n- arachni: suppressed 2 zero-issue summary blocks from arachni.txt.\n- arachni: suppressed 1 crawl-noise lines from arachni.txt.\n"}</script>
+  <script>
+    const data = JSON.parse(document.getElementById('report-data').textContent);
+    const severityColors = {
+      Critical: 'var(--critical)',
+      High: 'var(--high)',
+      Medium: 'var(--medium)',
+      Low: 'var(--low)',
+      Info: 'var(--safe)'
+    };
+    const severityOrder = ['All', 'Critical', 'High', 'Medium', 'Low', 'Info'];
+    const state = { severity: 'All', query: '' };
+
+    const heroMeta = document.getElementById('hero-meta');
+    const stats = document.getElementById('stats');
+    const severityStack = document.getElementById('severity-stack');
+    const severityFilters = document.getElementById('severity-filters');
+    const assetList = document.getElementById('asset-list');
+    const topFindings = document.getElementById('top-findings');
+    const findingList = document.getElementById('finding-list');
+    const suppressedList = document.getElementById('suppressed-list');
+    const markdownView = document.getElementById('markdown-view');
+    const searchBox = document.getElementById('search-box');
+    const resultsCount = document.getElementById('results-count');
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function severityClass(label) {
+      return `severity-${String(label || '').toLowerCase()}`;
+    }
+
+    function renderHero() {
+      const summary = data.summary;
+      heroMeta.innerHTML = [
+        `<span class="pill mono">Folder: ${escapeHtml(data.scan_folder)}</span>`,
+        `<span class="pill mono">Assets: ${summary.assets.length}</span>`,
+        `<span class="pill mono">Main findings: ${summary.total_findings}</span>`
+      ].join('');
+
+      const cards = [
+        ['Critical', summary.severity_counts.Critical || 0],
+        ['High', summary.severity_counts.High || 0],
+        ['Medium', summary.severity_counts.Medium || 0],
+        ['Low', summary.severity_counts.Low || 0]
+      ];
+      stats.innerHTML = cards.map(([label, value]) => `
+        <article class="stat-card">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value" style="color:${severityColors[label]}">${value}</div>
+        </article>
+      `).join('');
+    }
+
+    function renderSeverityStack() {
+      const total = Math.max(1, data.findings.length);
+      severityStack.innerHTML = ['Critical', 'High', 'Medium', 'Low', 'Info'].map((label) => {
+        const count = data.summary.severity_counts[label] || 0;
+        const width = Math.max(4, Math.round((count / total) * 100));
+        return `
+          <div class="severity-row">
+            <strong>${label}</strong>
+            <div class="bar"><span style="width:${width}%; background:${severityColors[label]}"></span></div>
+            <span class="mono">${count}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFilters() {
+      severityFilters.innerHTML = severityOrder.map((label) => `
+        <button class="filter ${state.severity === label ? 'active' : ''}" data-severity="${label}">${label}</button>
+      `).join('');
+      severityFilters.querySelectorAll('button').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.severity = button.dataset.severity;
+          renderFilters();
+          renderFindings();
+        });
+      });
+    }
+
+    function renderAssets() {
+      assetList.innerHTML = data.assets.map((asset) => `
+        <article class="asset-card">
+          <h3 class="mono">${escapeHtml(asset.asset)}</h3>
+          <div><strong>Services:</strong> <span class="mono">${escapeHtml((asset.services || []).join(', ') || 'None captured')}</span></div>
+          <div><strong>Technologies:</strong> ${escapeHtml((asset.technologies || []).join(', ') || 'None captured')}</div>
+          <div><strong>Notable paths:</strong> <span class="mono">${escapeHtml((asset.notable_paths || []).slice(0, 8).join(', ') || 'None captured')}</span></div>
+        </article>
+      `).join('');
+    }
+
+    function findingMatches(finding) {
+      if (state.severity !== 'All' && finding.risk_label !== state.severity) {
+        return false;
+      }
+      const query = state.query.trim().toLowerCase();
+      if (!query) {
+        return true;
+      }
+      const haystack = [
+        finding.title,
+        finding.asset,
+        finding.location,
+        finding.summary,
+        finding.why_it_matters,
+        finding.remediation,
+        ...(finding.reported_by || [])
+      ].join(' ').toLowerCase();
+      return haystack.includes(query);
+    }
+
+    function renderFindingCard(finding, index) {
+      const evidence = (finding.evidence || []).slice(0, 4).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+      const tools = (finding.reported_by || []).map((tool) => `<span class="chip">${escapeHtml(tool)}</span>`).join('');
+      const sourceText = (finding.sources || []).slice(0, 3).map((source) => `${source.tool} ${source.file_name}:${source.line_number}`).join(' | ');
+      const severity = severityClass(finding.risk_label);
+      return `
+        <article class="finding-card ${severity}" style="animation-delay:${index * 35}ms">
+          <div class="finding-top">
+            <div>
+              <h3>${escapeHtml(finding.title)}</h3>
+              <div class="chip-row">${tools}</div>
+            </div>
+            <span class="risk-badge ${severity}" style="background:${severityColors[finding.risk_label]}">${finding.risk_label} ${finding.risk_score.toFixed(1)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Asset</strong><br><span class="mono">${escapeHtml(finding.asset)}</span></div>
+            <div class="meta-item"><strong>Location</strong><br><span class="mono">${escapeHtml(finding.location)}</span></div>
+            <div class="meta-item"><strong>Status</strong><br>${escapeHtml(finding.status)}</div>
+            <div class="meta-item"><strong>Confidence</strong><br><span class="mono">${escapeHtml(finding.confidence.toFixed(2))}</span></div>
+          </div>
+          <div class="finding-copy"><strong>Summary</strong>${escapeHtml(finding.summary)}</div>
+          <div class="finding-copy"><strong>Why It Matters</strong>${escapeHtml(finding.why_it_matters)}</div>
+          <div class="finding-copy"><strong>Remediation</strong>${escapeHtml(finding.remediation)}</div>
+          <div class="finding-copy"><strong>Evidence</strong><ul class="clean">${evidence || '<li>No evidence captured</li>'}</ul></div>
+          <div class="finding-copy"><strong>Source References</strong><span class="mono">${escapeHtml(sourceText || 'None captured')}</span></div>
+        </article>
+      `;
+    }
+
+    function renderTopFindings() {
+      const items = (data.summary.top_findings || []).map((finding, index) => renderFindingCard(finding, index));
+      topFindings.innerHTML = items.join('') || '<p class="empty">No top findings available.</p>';
+    }
+
+    function renderFindings() {
+      const filtered = (data.findings || []).filter(findingMatches).filter((finding) => finding.risk_score >= 1.0);
+      resultsCount.textContent = `${filtered.length} finding${filtered.length === 1 ? '' : 's'} shown`;
+      if (!filtered.length) {
+        findingList.innerHTML = '<p class="empty">No findings match the current filter.</p>';
+        return;
+      }
+      findingList.innerHTML = filtered.map((finding, index) => renderFindingCard(finding, index)).join('');
+    }
+
+    function renderSuppressed() {
+      suppressedList.innerHTML = (data.suppressed || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('') || '<li class="empty">No suppressed noise entries.</li>';
+    }
+
+    searchBox.addEventListener('input', (event) => {
+      state.query = event.target.value;
+      renderFindings();
+    });
+
+    markdownView.textContent = data.markdown;
+    renderHero();
+    renderSeverityStack();
+    renderFilters();
+    renderAssets();
+    renderTopFindings();
+    renderFindings();
+    renderSuppressed();
+  </script>
+</body>
+</html>

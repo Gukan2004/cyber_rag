@@ -1,0 +1,370 @@
+{
+  "job_id": "38a95870ecb7",
+  "created_at": "2026-03-30T16:16:51.032888+00:00",
+  "updated_at": "2026-03-30T16:37:05.107996+00:00",
+  "source": {
+    "type": "upload",
+    "display_name": "Uploaded report bundle (9 files)",
+    "input_dir": "C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports",
+    "output_dir": "C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports"
+  },
+  "artifacts": {
+    "combined_report": "C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports\\combined_scan_report.md",
+    "dashboard_html": "C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports\\combined_scan_report_dashboard.html"
+  },
+  "summary": {
+    "assets": [
+      "10.247.67.116:3000",
+      "10.247.67.116:3306",
+      "10.247.67.116:8080"
+    ],
+    "total_findings": 31,
+    "severity_counts": {
+      "Critical": 1,
+      "High": 4,
+      "Medium": 21,
+      "Low": 5,
+      "Info": 0
+    },
+    "top_findings": [
+      {
+        "title": "Confirmed SQL injection with data extraction",
+        "asset": "10.247.67.116",
+        "location": "JSON username ((custom) POST)",
+        "risk_label": "Critical",
+        "risk_score": 9.8,
+        "confidence": 0.99,
+        "status": "Confirmed",
+        "summary": "sqlmap reported a confirmed injection issue on parameter JSON username ((custom) POST) and 3 row(s) from insecure_login_db.users.",
+        "why_it_matters": "Attackers can manipulate database queries, extract data, and potentially pivot deeper into the application.",
+        "remediation": "Use parameterized queries everywhere, validate server-side inputs, and store passwords as strong salted hashes instead of plaintext.",
+        "reported_by": [
+          "sqlmap"
+        ],
+        "evidence": [
+          "Parameter: JSON username ((custom) POST)",
+          "Web technology: Express",
+          "DBMS: MySQL >= 5.0.12",
+          "Database/Table: insecure_login_db.users",
+          "Rows returned: 3",
+          "Credential rows were dumped, but usernames and passwords are redacted in this report."
+        ],
+        "sources": [
+          {
+            "tool": "sqlmap",
+            "file_name": "sqlmap.txt",
+            "line_number": 1,
+            "snippet": "sqlmap resumed injection point"
+          }
+        ]
+      },
+      {
+        "title": "Publicly exposed file: /package-lock.json",
+        "asset": "10.247.67.116:8080",
+        "location": "/package-lock.json",
+        "risk_label": "High",
+        "risk_score": 8.4,
+        "confidence": 0.98,
+        "status": "Confirmed",
+        "summary": "dirsearch confirmed that /package-lock.json is directly reachable on 10.247.67.116:8080.",
+        "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.",
+        "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.",
+        "reported_by": [
+          "dirsearch",
+          "nuclei"
+        ],
+        "evidence": [
+          "[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json",
+          "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"
+        ],
+        "sources": [
+          {
+            "tool": "nuclei",
+            "file_name": "nuclei.txt",
+            "line_number": 26,
+            "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package-lock.json"
+          },
+          {
+            "tool": "dirsearch",
+            "file_name": "dirsearch.txt",
+            "line_number": 33,
+            "snippet": "[01:02:43] 200 -  292KB - http://10.247.67.116:8080/package-lock.json"
+          }
+        ]
+      },
+      {
+        "title": "Publicly exposed file: /package.json",
+        "asset": "10.247.67.116:8080",
+        "location": "/package.json",
+        "risk_label": "High",
+        "risk_score": 8.4,
+        "confidence": 0.98,
+        "status": "Confirmed",
+        "summary": "Nikto identified /package.json as a publicly reachable package artifact on 10.247.67.116:8080.",
+        "why_it_matters": "Publicly reachable source or build artifacts can expose internal logic, routes, dependencies, and deployment details.",
+        "remediation": "Remove these files from the deployed web root or block direct access to them through the web server or application routing layer.",
+        "reported_by": [
+          "dirsearch",
+          "nikto",
+          "nuclei"
+        ],
+        "evidence": [
+          "/package.json: Node.js package file found. It may contain sensitive information.",
+          "[package-json] [http] [info] http://10.247.67.116:8080/package.json",
+          "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"
+        ],
+        "sources": [
+          {
+            "tool": "nikto",
+            "file_name": "nikto.txt",
+            "line_number": 176,
+            "snippet": "/package.json: Node.js package file found. It may contain sensitive information."
+          },
+          {
+            "tool": "nuclei",
+            "file_name": "nuclei.txt",
+            "line_number": 25,
+            "snippet": "[package-json] [http] [info] http://10.247.67.116:8080/package.json"
+          },
+          {
+            "tool": "dirsearch",
+            "file_name": "dirsearch.txt",
+            "line_number": 32,
+            "snippet": "[01:02:43] 200 -    3KB - http://10.247.67.116:8080/package.json"
+          }
+        ]
+      }
+    ]
+  },
+  "graph": {
+    "status": "error",
+    "host_ip": "",
+    "browser_url": "http://localhost:7474/",
+    "paths": [],
+    "settings": {},
+    "error": "Couldn't connect to localhost:7687 (resolved to ('[::1]:7687', '127.0.0.1:7687')):\nFailed to establish connection to ResolvedIPv6Address(('::1', 7687, 0, 0)) (reason [WinError 10061] No connection could be made because the target machine actively refused it)\nFailed to establish connection to ResolvedIPv4Address(('127.0.0.1', 7687)) (reason [WinError 10061] No connection could be made because the target machine actively refused it)",
+    "updated_at": "2026-03-30T16:17:15.797170+00:00"
+  },
+  "rag": {
+    "status": "ready",
+    "config": {
+      "llm_model": "qwen2.5-14b-instruct-uncensored",
+      "llm_endpoint": "http://localhost:1234/v1/chat/completions",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "cross_encoder": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      "top_k": 5,
+      "batch_size": 32,
+      "sem_threshold": 0.45,
+      "mmr_lambda": 0.6,
+      "dense_weight": 0.6,
+      "rel_threshold": 0.3
+    },
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi",
+        "timestamp": "2026-03-30T16:27:52.708748+00:00"
+      },
+      {
+        "role": "assistant",
+        "content": "Hello! I'm here to assist with any questions or concerns you may have regarding cybersecurity, including interpreting vulnerability scan reports. How can I be of service today?",
+        "mode": "GENERAL",
+        "context_relevance": 0.0,
+        "latency_ms": 0.0,
+        "cached": true,
+        "chunks_used": [],
+        "timestamp": "2026-03-30T16:27:52.708748+00:00"
+      },
+      {
+        "role": "user",
+        "content": "Which critical and high findings should I fix first?",
+        "timestamp": "2026-03-30T16:31:49.983729+00:00"
+      },
+      {
+        "role": "assistant",
+        "content": "Based on the report, you should prioritize fixing the following critical and high severity issues:\n\n1. **Critical (9.8)**\n   - Confirmed SQL injection with data extraction\n     - Asset: 10.247.67.116\n     - Confidence: 0.99\n     - Reported by: sqlmap\n     - Status: Confirmed\n\n2. **High (8.4)**\n   - Publicly exposed file: /package-lock.json\n     - Asset: 10.247.67.116:8080\n     - Confidence: 0.98\n     - Reported by: dirsearch, nuclei\n     - Status: Confirmed\n\n3. **High (8.4)**\n   - Publicly exposed file: /package.json\n     - Asset: 10.247.67.116:8080\n     - Confidence: 0.98\n     - Reported by: dirsearch, nikto, nuclei\n     - Status: Confirmed\n\n**Mitigation / Recommendation**\n[General Knowledge]\n- **SQL Injection**: Ensure that all user inputs are properly sanitized and validated before being used in SQL queries. Use parameterized queries or prepared statements to prevent injection attacks.\n- **Exposed Files**: Restrict access to sensitive files by configuring proper directory permissions, using .htaccess files (for Apache), or implementing server-side logic to deny access to these files.\n\nBy addressing these critical and high severity issues first, you will significantly reduce the risk of exploitation and data breaches.",
+        "mode": "RAG",
+        "context_relevance": 0.368,
+        "latency_ms": 230207.3,
+        "cached": false,
+        "chunks_used": [
+          {
+            "title": "Deduplicated Findings",
+            "severity": "critical",
+            "status": "confirmed",
+            "assets": [
+              "10.247.67.116:8080",
+              "10.247.67.116",
+              "10.247.67.116:3000"
+            ]
+          },
+          {
+            "title": "Executive Summary",
+            "severity": "critical",
+            "status": "confirmed",
+            "assets": [
+              "10.247.67.116:3306",
+              "10.247.67.116:8080",
+              "10.247.67.116",
+              "10.247.67.116:3000"
+            ]
+          },
+          {
+            "title": "Appendix A: Informational Detections",
+            "severity": "informational",
+            "status": "",
+            "assets": []
+          },
+          {
+            "title": "31. robots.txt is publicly reachable",
+            "severity": "low",
+            "status": "confirmed",
+            "assets": [
+              "10.247.67.116:8080"
+            ]
+          },
+          {
+            "title": "8. TRACE method exposed",
+            "severity": "medium",
+            "status": "needs review",
+            "assets": [
+              "10.247.67.116:8080"
+            ]
+          }
+        ],
+        "timestamp": "2026-03-30T16:31:49.983729+00:00"
+      },
+      {
+        "role": "user",
+        "content": "Top critical issues",
+        "timestamp": "2026-03-30T16:37:05.107996+00:00"
+      },
+      {
+        "role": "assistant",
+        "content": "**1. Identified Issue** *(from report)*\n   \u2014 Confirmed SQL injection with data extraction on 10.247.67.116, rated as Critical (9.8) severity.\n\n**2. Details** *(from report)*\n   \u2014 **Technical specifics:**\n     - Parameter: JSON username ((custom) POST)\n     - Web technology: Express\n     - DBMS: MySQL >= 5.0.12\n     - Database/Table: insecure_login_db.users\n     - Rows returned: 3\n\n   \u2014 **Tools that found it:** sqlmap\n\n   \u2014 **Evidence:** \n     - Parameter: JSON username ((custom) POST)\n     - Web technology: Express\n     - DBMS: MySQL >= 5.0.12\n     - Database/Table: insecure_login_db.users\n     - Rows returned: 3\n     - Credential rows were dumped, but usernames and passwords are redacted in this report.\n\n   \u2014 **Status:** Confirmed\n\n**3. Mitigation / Recommendation** *(general knowledge)*\n   \u2014 Concrete remediation steps:\n     - Use parameterized queries everywhere.\n     - Validate server-side inputs.\n     - Store passwords as strong salted hashes instead of plaintext.\n\n   \u2014 Best practices:\n     - Implement input validation and sanitization on the server side.\n     - Utilize prepared statements or ORM libraries to prevent SQL injection.\n     - Regularly update and patch your database management system (DBMS) and web framework.\n\n   \u2014 References:\n     - OWASP: https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure.html\n     - CWE: https://cwe.mitre.org/data/definitions/89.html",
+        "mode": "RAG",
+        "context_relevance": 0.23,
+        "latency_ms": 111883.3,
+        "cached": false,
+        "chunks_used": [
+          {
+            "title": "Executive Summary",
+            "severity": "critical",
+            "status": "confirmed",
+            "assets": [
+              "10.247.67.116:3306",
+              "10.247.67.116:8080",
+              "10.247.67.116",
+              "10.247.67.116:3000"
+            ]
+          },
+          {
+            "title": "1. Confirmed SQL injection with data extraction",
+            "severity": "critical",
+            "status": "confirmed",
+            "assets": [
+              "10.247.67.116"
+            ]
+          },
+          {
+            "title": "30. Server leaks framework via \"X-Powered-By\"",
+            "severity": "low",
+            "status": "likely",
+            "assets": [
+              "10.247.67.116:3000"
+            ]
+          },
+          {
+            "title": "24. Missing Content-Type header",
+            "severity": "medium",
+            "status": "likely",
+            "assets": [
+              "10.247.67.116:8080"
+            ]
+          },
+          {
+            "title": "28. Cacheable content warning",
+            "severity": "low",
+            "status": "needs review",
+            "assets": [
+              "10.247.67.116:3000"
+            ]
+          }
+        ],
+        "timestamp": "2026-03-30T16:37:05.107996+00:00"
+      }
+    ],
+    "engine_key": "{\"config\": {\"batch_size\": 32, \"cross_encoder\": \"cross-encoder/ms-marco-MiniLM-L-6-v2\", \"dense_weight\": 0.6, \"embedding_model\": \"all-MiniLM-L6-v2\", \"llm_endpoint\": \"http://localhost:1234/v1/chat/completions\", \"llm_model\": \"qwen2.5-14b-instruct-uncensored\", \"mmr_lambda\": 0.6, \"rel_threshold\": 0.3, \"sem_threshold\": 0.45, \"top_k\": 5}, \"report_path\": \"C:\\\\Users\\\\gukan\\\\Desktop\\\\New project\\\\workbench_data\\\\jobs\\\\38a95870ecb7\\\\uploaded_reports\\\\combined_scan_report.md\"}",
+    "chunk_count": 61,
+    "error": "",
+    "updated_at": "2026-03-30T16:37:05.107996+00:00"
+  },
+  "activity": [
+    {
+      "stage": "scan",
+      "level": "info",
+      "message": "Saved 9 uploaded report files into the local workspace.",
+      "timestamp": "2026-03-30T16:16:51.051005+00:00"
+    },
+    {
+      "stage": "scan",
+      "level": "info",
+      "message": "Combining scan outputs from C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports.",
+      "timestamp": "2026-03-30T16:16:51.058807+00:00"
+    },
+    {
+      "stage": "scan",
+      "level": "info",
+      "message": "Combined markdown report written to C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports\\combined_scan_report.md.",
+      "timestamp": "2026-03-30T16:16:51.276191+00:00"
+    },
+    {
+      "stage": "dashboard",
+      "level": "info",
+      "message": "Generating HTML dashboard for C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports.",
+      "timestamp": "2026-03-30T16:16:53.865269+00:00"
+    },
+    {
+      "stage": "dashboard",
+      "level": "info",
+      "message": "HTML dashboard written to C:\\Users\\gukan\\Desktop\\New project\\workbench_data\\jobs\\38a95870ecb7\\uploaded_reports\\combined_scan_report_dashboard.html.",
+      "timestamp": "2026-03-30T16:16:53.885033+00:00"
+    },
+    {
+      "stage": "graph",
+      "level": "error",
+      "message": "Couldn't connect to localhost:7687 (resolved to ('[::1]:7687', '127.0.0.1:7687')):\nFailed to establish connection to ResolvedIPv6Address(('::1', 7687, 0, 0)) (reason [WinError 10061] No connection could be made because the target machine actively refused it)\nFailed to establish connection to ResolvedIPv4Address(('127.0.0.1', 7687)) (reason [WinError 10061] No connection could be made because the target machine actively refused it)",
+      "timestamp": "2026-03-30T16:17:15.797170+00:00"
+    },
+    {
+      "stage": "rag",
+      "level": "info",
+      "message": "Answering chat prompt: Summarize findings",
+      "timestamp": "2026-03-30T16:18:08.534588+00:00"
+    },
+    {
+      "stage": "rag",
+      "level": "info",
+      "message": "Cleared the chat timeline.",
+      "timestamp": "2026-03-30T16:27:18.183326+00:00"
+    },
+    {
+      "stage": "rag",
+      "level": "info",
+      "message": "Answering chat prompt: hi",
+      "timestamp": "2026-03-30T16:27:52.702160+00:00"
+    },
+    {
+      "stage": "rag",
+      "level": "info",
+      "message": "Answering chat prompt: Which critical and high findings should I fix first?",
+      "timestamp": "2026-03-30T16:27:59.765138+00:00"
+    },
+    {
+      "stage": "rag",
+      "level": "info",
+      "message": "Answering chat prompt: Top critical issues",
+      "timestamp": "2026-03-30T16:35:13.222626+00:00"
+    }
+  ]
+}
